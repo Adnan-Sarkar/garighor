@@ -8,6 +8,7 @@ import {
   duration,
   isoDate,
   lastDays,
+  minutesSince,
   money,
   monthsOfYear,
   perHour,
@@ -181,7 +182,11 @@ export default function Dashboard() {
                     <td>{clock(visit.entered_at)}</td>
                     <td>{visit.exited_at ? clock(visit.exited_at) : '—'}</td>
                     <td>
-                      {duration(((visit.exited_at ? new Date(visit.exited_at) : loadedAt) - new Date(visit.entered_at)) / 60000)}
+                      {duration(
+                        visit.exited_at
+                          ? Math.ceil((new Date(visit.exited_at) - new Date(visit.entered_at)) / 60000)
+                          : minutesSince(visit.entered_at, loadedAt),
+                      )}
                     </td>
                     <td className="num">{visit.fee === null ? '—' : money(visit.fee, currency)}</td>
                   </tr>
