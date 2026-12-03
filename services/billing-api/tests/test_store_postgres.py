@@ -78,6 +78,15 @@ def test_day_summary(pg):
     assert len(pg.list_for_day(today, "Asia/Dhaka", 10)) == 2
 
 
+def test_revenue_by_day(pg):
+    pg.create_invoice(visit(1, minutes=95), "gate1")
+    pg.create_invoice(visit(2, minutes=30), "gate1")
+    today = pg.today("Asia/Dhaka")
+    rows = pg.revenue_by_day(today - timedelta(days=6), today, "Asia/Dhaka")
+    assert rows == [{"day": today, "invoices": 2, "revenue": 80}]
+    assert pg.revenue_by_day(today + timedelta(days=1), today + timedelta(days=2), "Asia/Dhaka") == []
+
+
 def test_owner_tariff_change(pg):
     pg.set_tariff(Tariff("BDT", 0, 40, 25))
     invoice, _ = pg.create_invoice(visit(3, minutes=61), "gate1")

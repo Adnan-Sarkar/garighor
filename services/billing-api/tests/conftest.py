@@ -105,6 +105,16 @@ class FakeStore:
         average = math.floor(sum(i["minutes"] for i in items) / len(items) + 0.5) if items else 0
         return {"invoices": len(items), "revenue": sum(i["amount"] for i in items), "average_minutes": average}
 
+    def revenue_by_day(self, start, end, timezone):
+        days = {}
+        for invoice in self.invoices.values():
+            day = invoice["created_at"].date()
+            if start <= day <= end:
+                row = days.setdefault(day, {"day": day, "invoices": 0, "revenue": 0})
+                row["invoices"] += 1
+                row["revenue"] += invoice["amount"]
+        return [days[day] for day in sorted(days)]
+
     def pending_events(self, limit=100):
         return [i for i in self.invoices.values() if i["email"] and not i["published"]][:limit]
 

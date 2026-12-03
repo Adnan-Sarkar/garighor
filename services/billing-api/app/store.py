@@ -79,6 +79,17 @@ SELECT count(*) AS invoices,
  WHERE (created_at AT TIME ZONE %(tz)s)::date = %(day)s
 """
 
+REVENUE_BY_DAY = """
+SELECT (created_at AT TIME ZONE %(tz)s)::date AS day,
+       count(*) AS invoices,
+       coalesce(sum(amount), 0) AS revenue
+  FROM invoices
+ WHERE created_at >= %(start)s::timestamp AT TIME ZONE %(tz)s
+   AND created_at < (%(end)s::date + 1)::timestamp AT TIME ZONE %(tz)s
+ GROUP BY day
+ ORDER BY day
+"""
+
 PENDING_EVENTS = """
 SELECT id, session_id, plate, email, entered_at, exited_at, minutes, amount, currency
   FROM invoices
@@ -170,6 +181,10 @@ class Store:
     def summary_for_day(self, day: date, timezone: str) -> dict:
         with self.pool.connection() as conn:
             return conn.execute(SUMMARY_FOR_DAY, {"tz": timezone, "day": day}).fetchone()
+
+    def revenue_by_day(self, start: date, end: date, timezone: str) -> list[dict]:
+        with self.pool.connection() as conn:
+            return conn.execute(REVENUE_BY_DAY, {"tz": timezone, "start": start, "end": end}).fetchall()
 
     def pending_events(self, limit: int = 100) -> list[dict]:
         with self.pool.connection() as conn:
