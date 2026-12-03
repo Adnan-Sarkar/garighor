@@ -1,4 +1,5 @@
 import time
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from conftest import auth, make_token, visit
@@ -110,3 +111,22 @@ def test_caretaker_cannot_see_revenue(client):
 
 def test_bad_date_is_refused(client):
     assert client.get(f"{INVOICES}?date=03-12-2026", headers=auth("owner")).status_code == 400
+
+
+def test_owner_sees_revenue_per_day(client):
+    client.post(INVOICES, json=visit(session_id=1, minutes=95), headers=auth())
+    client.post(INVOICES, json=visit(session_id=2, minutes=30), headers=auth())
+    today = datetime.now(UTC).date()
+    start, end = today - timedelta(days=30), today + timedelta(days=1)
+    body = client.get(f"{INVOICES}/daily?from={start}&to={end}", headers=auth("owner")).json()
+    assert body["currency"] == "BDT"
+    assert body["items"] == [{"date": str(today), "invoices": 2, "revenue": 80}]
+
+
+def test_revenue_range_is_checked(client):
+    daily = f"{INVOICES}/daily"
+    assert client.get(f"{daily}?from=2026-12-01&to=2026-12-03", headers=auth()).status_code == 403
+    assert client.get(f"{daily}?from=2026-12-03&to=2026-12-01", headers=auth("owner")).status_code == 400
+    assert client.get(f"{daily}?from=2025-01-01&to=2026-12-31", headers=auth("owner")).status_code == 400
+    assert client.get(f"{daily}?from=2026-12-01", headers=auth("owner")).status_code == 400
+    assert client.get(f"{daily}?from=2026-01-01&to=2026-12-31", headers=auth("owner")).status_code == 200

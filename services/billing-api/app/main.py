@@ -27,6 +27,7 @@ from .store import Store
 log = logging.getLogger("billing")
 
 CURRENCY_PATTERN = re.compile(r"^[A-Z]{3}$")
+MAX_RANGE_DAYS = 366
 
 
 class InvoiceRequest(BaseModel):
@@ -185,6 +186,21 @@ def create_app(settings: Settings | None = None, store=None, redis_client=None) 
         day = day or store.today(settings.site_timezone)
         tariff = store.tariff()
         return {"date": day, "currency": tariff.currency, **store.summary_for_day(day, settings.site_timezone)}
+
+    @app.get("/api/v1/invoices/daily")
+    def daily(
+        request: Request,
+        start: Annotated[date, Query(alias="from")],
+        end: Annotated[date, Query(alias="to")],
+    ):
+        owner_from_request(request)
+        if end < start:
+            raise ApiError(400, "The end date is before the start date")
+        if (end - start).days >= MAX_RANGE_DAYS:
+            raise ApiError(400, f"Choose at most {MAX_RANGE_DAYS} days")
+        rows = store.revenue_by_day(start, end, settings.site_timezone)
+        items = [{"date": row["day"], "invoices": row["invoices"], "revenue": row["revenue"]} for row in rows]
+        return {"from": start, "to": end, "currency": store.tariff().currency, "items": items}
 
     @app.get("/api/v1/tariff")
     def get_tariff(request: Request):
