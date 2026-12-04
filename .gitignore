@@ -27,4 +27,8 @@ venv/
 Thumbs.db
 
 # Logs
-*.log
+*.log.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.databricks/
