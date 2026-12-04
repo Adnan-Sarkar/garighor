@@ -1,0 +1,35 @@
+bundle:
+  name: garighor-data
+
+resources:
+  schemas:
+    garighor:
+      catalog_name: workspace
+      name: garighor
+      comment: GariGhor daily report data
+
+  volumes:
+    raw:
+      catalog_name: workspace
+      schema_name: ${resources.schemas.garighor.name}
+      name: raw
+      comment: Raw export files pushed from the platform, unchanged
+
+  jobs:
+    load_bronze:
+      name: garighor-load-bronze
+      parameters:
+        - name: run_date
+          default: ""
+        - name: expected_rows
+          default: "-1"
+      tasks:
+        - task_key: load_bronze
+          notebook_task:
+            notebook_path: ./notebooks/load_bronze.py
+
+targets:
+  free:
+    default: true
+    workspace:
+      profile: garighor
