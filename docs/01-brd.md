@@ -3,10 +3,11 @@
 | Item     | Value                                              |
 | -------- | -------------------------------------------------- |
 | Project  | GariGhor, parking management for a single site     |
-| Version  | 1.0 (Checkpoint 1)                                 |
-| Date     | 4 December 2026                                    |
+| Version  | 1.1 (re-plan for the final freeze on 24 Dec)       |
+| Date     | 5 December 2026                                    |
 | Author   | Adnan Sarkar (trainee-30243)                       |
-| Redmine  | #659096                                            |
+| Redmine  | #659096, #660635                                   |
+| Changes  | 1.1: schedule constraints updated for the final freeze on 24 Dec |
 | Status   | For client review                                  |
 
 ## Contents
@@ -212,8 +213,8 @@ Assumptions:
 
 Constraints:
 
-- Solo project of 20 working days, from 1 to 30 December 2026, with checkpoints on 4, 11, 18 and 24 December
-- All work is finished by the final freeze on 29 December; 30 December is the presentation, followed by the live clean-up of AWS, the reflection, and closing tickets and time logs
+- Solo project of 19 working days, from 1 to 29 December 2026, with checkpoints on 4, 11, 18 and 24 December
+- All work is finished by Checkpoint 4 and the final freeze on 24 December at 17:00; the presentation is on 28 or 29 December, followed the same day by the live clean-up of AWS, the reflection, and closing tickets and time logs
 - One AWS region and one t3a.medium server with up to 30 GB of gp3 storage; no NAT gateway, Elastic IP or load balancer
 - Every AWS resource named and tagged by the AWS guideline; every IAM role has the trainee permissions boundary
 - The daily report is built in Databricks Free Edition, as the Data Engineering guideline requires

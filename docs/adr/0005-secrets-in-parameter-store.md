@@ -3,8 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Date | 4 December 2026 |
-| Redmine | #659097 |
+| Version | 1.1 |
+| Date | 5 December 2026 |
+| Redmine | #659097, #660635 |
+| Changes | 1.1: version added to the header; the decision is unchanged |
 
 ## Context
 

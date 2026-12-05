@@ -3,10 +3,11 @@
 | Item     | Value                        |
 | -------- | ---------------------------- |
 | Project  | GariGhor                     |
-| Version  | 1.0 (Checkpoint 1)           |
-| Date     | 4 December 2026              |
+| Version  | 1.1 (re-plan for the final freeze on 24 Dec) |
+| Date     | 5 December 2026              |
 | Author   | Adnan Sarkar (trainee-30243) |
-| Redmine  | #659097                      |
+| Redmine  | #659097, #660635             |
+| Changes  | 1.1: dates updated for the final freeze on 24 Dec; specification renamed |
 | Status   | For client review            |
 
 ## Contents
@@ -27,7 +28,7 @@
 
 ## 1. Purpose
 
-This plan defines how GariGhor moves from a locally running application to a production platform on AWS between 1 and 30 December 2026. It sets out the deliverables, the acceptance evidence for each requirement, the selected tools, the schedule, the risks, the expected cost and the engineering standards.
+This plan defines how GariGhor moves from a locally running application to a production platform on AWS between 1 and 29 December 2026. It sets out the deliverables, the acceptance evidence for each requirement, the selected tools, the schedule, the risks, the expected cost and the engineering standards.
 
 ## 2. Scope and deliverables
 
@@ -40,8 +41,8 @@ The business scope is defined in the [BRD](01-brd.md). The work breakdown is in 
 | 2          | Fri 11 Dec | DEV and PROD built from code; every part in containers on Kubernetes; everything tagged and named by the rules |
 | 3          | Fri 18 Dec | A change reaches PROD tested, security-checked, as the same build, with approval; rollback without downtime; health, alerts and a measured service level |
 | 4          | Thu 24 Dec | Backups and a proven restore; failures rehearsed; security review; daily report working; cost known; Operations Runbook, Recovery Plan and Test Report, Cost Report, final Technical Specification, all decision records |
-| Freeze     | 28–29 Dec  | Feature freeze, then final release tag, release declaration and slides (at most 8)                             |
-| Handover   | Wed 30 Dec | Final presentation, live destroy of AWS resources, proof that nothing billable is left, reflection, tickets and time logs closed |
+| Freeze     | Thu 24 Dec, 17:00 | Final release tagged; release declaration and slides (at most 8) submitted on Redmine; no changes after this |
+| Handover   | Mon 28 or Tue 29 Dec | Platform restarted before the slot; final presentation; live destroy of AWS resources; proof that nothing billable is left and reflection on the same day; tickets and time logs closed |
 
 Out of scope: new application features. Application code is frozen after Checkpoint 1, apart from fixes.
 
@@ -60,7 +61,7 @@ Source: [garighor-architecture.drawio](architecture/garighor-architecture.drawio
 | AWS services  | ECR, S3, IAM roles with the trainee boundary, Systems Manager (Run Command, Session Manager, Parameter Store), CloudWatch, SNS, EventBridge Scheduler, Cost Explorer |
 | Data pipeline | Export CronJob at 18:00 writes raw files to S3 and pushes them to Databricks Free Edition (bronze, silver, gold, dashboard) |
 
-The technical detail is in the [Technical Specification](04-tech-spec.md).
+The technical detail is in the [Technical Specification](04-technical-specification.md).
 
 ## 4. Proving each must-have
 
@@ -75,7 +76,7 @@ The technical detail is in the [Technical Specification](04-tech-spec.md).
 | 7 | Security                          | Secret scan finds nothing; only 80 and 443 open; least-privilege roles; NetworkPolicies; code, dependencies, configuration and images pass the scans | 4       | 2.4.2, 2.4.4, 3.1.1, 4.2.1 |
 | 8 | Daily data pipeline and report    | Several days of run history; a failed check and its email; the same day run twice with the same figures; silver and gold rebuilt from raw | 4 | 1.2.4, 3.3.1–3.3.4, 4.3.1 |
 | 9 | Cost known and low                | Server stops every evening and before weekends and holidays; Cost Explorer checked twice a week; Cost Report | 4 | 2.4.5, 2.6.1, 4.4.1 |
-| 10 | Handover documents               | PROD rebuilt using only the documents; gaps fixed                                                    | 4          | 4.5.1, 4.5.2            |
+| 10 | Handover documents               | PROD rebuilt using only the documents; gaps fixed; release declaration states what is in PROD        | 4          | 4.5.1, 4.5.2, 4.7.2     |
 
 Evidence for each item is attached to its Redmine ticket and linked from the checkpoint evidence page.
 
@@ -103,14 +104,14 @@ Redmine holds the live plan: one Epic per week, Stories for results the client c
 
 | Week | Dates     | Epic                                                       | Milestone                                    | Est. h |
 | ---- | --------- | ---------------------------------------------------------- | -------------------------------------------- | -----: |
-| W1   | 1–4 Dec   | Plan the engagement and run GariGhor locally (#659053)     | Checkpoint 1 · Plan approved                 | 27.0   |
+| W1   | 1–5 Dec   | Plan the engagement and run GariGhor locally (#659053)     | Checkpoint 1 · Plan approved                 | 30.0   |
 | W2   | 7–11 Dec  | Put GariGhor live in DEV and PROD (#659132)                | Checkpoint 2 · Platform live                 | 39.5   |
 | W3   | 14–18 Dec | Ship changes safely and see every service's health (#659208) | Checkpoint 3 · Safe changes, visible health | 29.5   |
-| W4   | 21–24 Dec | Prove GariGhor is ready for handover (#659224)             | Checkpoint 4 · Ready for handover            | 27.5   |
-| W5   | 28–30 Dec | Freeze and hand over GariGhor (#659240)                    | Final freeze and presentation                | 14.5   |
-|      |           |                                                            | **Total**                                    | **138.0** |
+| W4   | 21–24 Dec | Prove GariGhor is ready and freeze the final release (#659224) | Checkpoint 4 and final freeze, Thu 24 Dec 17:00 | 27.5   |
+| W5   | 28–29 Dec | Present and hand over GariGhor (#659240)                   | Final presentation, clean-up and reflection  | 4.5    |
+|      |           |                                                            | **Total**                                    | **131.0** |
 
-No work on 16 December (Victory Day) and 25 December (Christmas); the server is stopped before both.
+No work on 16 December (Victory Day), 25 December (Christmas) and 30 December; the server is stopped before both holidays. W1 includes the re-plan on 5 December (#660635) for the updated schedule.
 
 ## 7. Engineering standards
 
@@ -124,7 +125,7 @@ No work on 16 December (Victory Day) and 25 December (Christmas); the server is 
 | AWS naming   | `trainee-30243-garighor-<type>-<role>[-<nn>]`, lowercase, under 63 characters                                 |
 | AWS tags     | `Name`, `Owner=trainee-30243`, `Project=garighor`, `Environment=prod`, `CostCenter=bjit-academy-ysd6-devops-cloud-final-project`, set once as Terraform default tags |
 | Versions     | Container images are tagged with the commit SHA; the final release is tagged on `main` as `v1.0.0`            |
-| Documents    | All documents as Markdown in one folder, `docs/`, numbered in reading order (`01-brd.md`, `02-wbs.md`, `03-project-plan.md`, `04-tech-spec.md`, later documents from `05-`); decision records in `docs/adr/`; diagrams in `docs/architecture/`; `README.md` at the repository root holds the run steps; PDFs are exported only for Redmine |
+| Documents    | All documents as Markdown in one folder, `docs/`, numbered in reading order with the fixed names `01-brd.md`, `02-wbs.md`, `03-project-plan.md`, `04-technical-specification.md`, `06-runbook.md`, `07-recovery.md`, `08-cost-report.md`, `09-release-declaration.md`; decision records in `docs/adr/` as `0001-<decision>.md`; each document starts with its version and date; diagrams in `docs/architecture/`; `README.md` at the repository root holds the run steps; PDFs are exported only for Redmine |
 | Evidence     | Files named `<ticket>-<what>-<result>.png`, attached to the ticket with a one-line description                |
 
 ## 8. Daily working rhythm
@@ -151,6 +152,7 @@ No work on 16 December (Victory Day) and 25 December (Christmas); the server is 
 | Laptop or DEV VM failure                                   | Low        | Medium | Everything in Git; the VM is rebuilt with one command                                       |
 | Cost higher than planned                                   | Low        | Medium | Schedule stops the server; Cost Explorer twice a week; everything destroyed at handover     |
 | Time overrun on a Task                                     | Medium     | Medium | Real hours logged; scope adjusted in Redmine and reported at the checkpoint                 |
+| Final freeze on the same day as Checkpoint 4 leaves no buffer after 24 Dec | High | High | Slides and release declaration drafted on 23 Dec; 24 Dec kept for the tag, submission and the CP4 evidence page |
 
 ## 10. Cost
 
@@ -170,7 +172,7 @@ Estimated total: about 12 to 15 USD per month. The figure is confirmed from Cost
 | -------------------------------- | ---------------------------------------------------------- |
 | Business Requirements (BRD)      | [docs/01-brd.md](01-brd.md)                                |
 | Work Breakdown Structure (WBS)   | [docs/02-wbs.md](02-wbs.md)                                |
-| Technical Specification v1       | [docs/04-tech-spec.md](04-tech-spec.md)                    |
+| Technical Specification v1       | [docs/04-technical-specification.md](04-technical-specification.md) |
 | Decision records                 | [docs/adr/](adr/)                                          |
 | Architecture diagram             | [docs/architecture/](architecture/)                        |
 | Run the application locally      | [README.md](../README.md) (repository root)                |
