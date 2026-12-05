@@ -3,10 +3,11 @@
 | Item     | Value                                                    |
 | -------- | -------------------------------------------------------- |
 | Project  | GariGhor                                                 |
-| Version  | 1.0 (Checkpoint 1); the final version is due at Checkpoint 4 |
-| Date     | 4 December 2026                                          |
+| Version  | 1.1; the final version is due at Checkpoint 4            |
+| Date     | 5 December 2026                                          |
 | Author   | Adnan Sarkar (trainee-30243)                             |
-| Redmine  | #659097                                                  |
+| Redmine  | #659097, #660635                                         |
+| Changes  | 1.1: file renamed to 04-technical-specification.md as the Documentation Guideline requires; content unchanged |
 | Status   | For client review                                        |
 
 ## Contents

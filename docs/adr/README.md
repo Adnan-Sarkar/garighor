@@ -1,5 +1,12 @@
 # Decision records
 
+| Item | Value |
+| ---- | ----- |
+| Version | 1.1 |
+| Date | 5 December 2026 |
+| Redmine | #659097, #660635 |
+| Changes | 1.1: version and date added to the header |
+
 Each important choice has a short record: context, options, decision, why and consequences.
 
 | ADR | Decision | Status |
