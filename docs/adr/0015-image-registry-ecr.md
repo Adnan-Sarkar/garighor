@@ -1,0 +1,48 @@
+# ADR 0015: Store container images in Amazon ECR
+
+| Item    | Value                                  |
+| ------- | -------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2 |
+| Version | 1.0                                    |
+| Date    | 7 December 2026                        |
+| Redmine | #659141                                |
+| Changes | 1.0: first version                     |
+
+## Context
+
+Must-have 4 requires a tested and security-checked path to PROD with rollback, and the project plan's acceptance check for it is that the DEV and PROD image digests match. Spec §2 and §6 say the pipeline pushes images to ECR and both DEV and PROD run them from there; spec §7 fixes one repository per image, named `trainee-30243-garighor-ecr-<service>`, with scan on push. The AWS guideline lists ECR for container images, and the Handbook allows nothing paid outside the assigned AWS account. GariGhor has six images.
+
+## Options
+
+| Option                    | For                                                                                                                                    | Against                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Amazon ECR                | Named in the AWS guideline for container images; the server and CI get access through IAM roles, with no stored password; scan on push | Storage is charged per GB per month; pulls need a short-lived login token                                    |
+| GitHub Container Registry | Next to the code; works well with GitHub Actions                                                                                       | A third-party service outside the AWS account; the server would need a stored access token                   |
+| Docker Hub                | Widely used                                                                                                                            | A third-party service outside the AWS account; the server would need a stored access token; pull rate limits |
+
+## Decision
+
+| Setting      | Value                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker and web |
+| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                            |
+| Tags         | Immutable: a pushed tag can never point to another image                                                                                            |
+| Scanning     | Scan on push                                                                                                                                        |
+| Encryption   | KMS with the AWS-managed key                                                                                                                        |
+| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                       |
+| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                     |
+
+## Why
+
+- Immutable tags make an image tag mean one exact image, so DEV and PROD run the same image and a rollback returns to exactly the earlier one.
+- The server pulls with `-role-app` (ECR pull on `-ecr-*`, ADR 0013), and CI pushes with the planned CI role (ADR 0008), so no registry password is stored anywhere.
+- Scan on push adds a second check after the Trivy image scan in the pipeline (ADR 0011, spec §12).
+- The lifecycle rule keeps storage, and so cost, small.
+- The repositories are in the storage layer, so images survive a rebuild of the platform layer.
+
+## Consequences
+
+- ECR refuses a push of a tag that already exists, so every build needs a new tag; WBS 2.3.2 already plans one tag per commit.
+- A rollback can only go back to one of the 10 images still kept.
+- The AWS-managed key needs the Trivy exception AWS-0033, listed in ADR 0013.
+- ECR login tokens last 12 hours, so k3s needs a way to refresh its pull credentials; this must be handled when k3s is set up on the server.

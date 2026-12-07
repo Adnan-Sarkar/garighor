@@ -1,0 +1,46 @@
+# ADR 0012: Split the Terraform code into bootstrap, storage and platform layers
+
+| Item    | Value                                  |
+| ------- | -------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2 |
+| Version | 1.0                                    |
+| Date    | 7 December 2026                        |
+| Redmine | #659141                                |
+| Changes | 1.0: first version                     |
+
+## Context
+
+ADR 0002 chose Terraform with state in `trainee-30243-garighor-s3-iac-state`. The PROD platform may be destroyed and rebuilt on weekends to prove recovery, but backups, raw data and container images must survive that. At handover every AWS resource must be destroyed, including the state bucket itself.
+
+## Options
+
+| Option                                                | For                                       | Against                                                           |
+| ----------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| One Terraform folder and one state                    | Simple; one plan for everything           | A weekend rebuild would also destroy backups, raw data and images |
+| Terraform workspaces                                  | One code base                             | Shares one backend and code path; easy to destroy the wrong set   |
+| Separate folders by lifetime, each with its own state | Each part is destroyed only when intended | Three folders to run in the right order                           |
+
+## Decision
+
+The AWS resources are split into three layers under `infra/terraform/`, each with its own state key in the state bucket:
+
+| Folder       | Holds                                                                                             | State key                     | Lifetime                   |
+| ------------ | ------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------- |
+| `bootstrap/` | State bucket `trainee-30243-garighor-s3-iac-state`                                                | `bootstrap/terraform.tfstate` | Whole project              |
+| `storage/`   | Buckets `-s3-backup` and `-s3-data-raw`, ECR repositories `-ecr-<service>`                        | `storage/terraform.tfstate`   | Whole project              |
+| `platform/`  | VPC, subnet, internet gateway, route table, security group, role-app, instance profile, SNS topic | `platform/terraform.tfstate`  | Can be rebuilt any weekend |
+
+Each folder has the same `versions.tf` (Terraform 1.10 or newer, AWS provider 6.x, lock file committed) and `providers.tf` (region ap-south-1 and the four default tags). State locking uses the S3 lock file (`use_lockfile = true`).
+
+## Why
+
+- Destroying `platform/` never touches backups, raw data or images; data comes back by restoring from the backup bucket (must-have 6).
+- Every layer can be planned and applied on its own, so a change in one cannot surprise another.
+- The handover order is clear and complete, so nothing is left behind.
+
+## Consequences
+
+- Handover destroy order: `platform`, then `storage`, then `bootstrap`. For `bootstrap`, the backend block is removed and the state moved to local with `terraform init -migrate-state` before `terraform destroy`. The steps go into the Recovery Plan (`docs/07-recovery.md`).
+- Buckets use `force_destroy` and repositories use `force_delete`, so destroy also removes their contents; there is no `prevent_destroy`.
+- `platform/` reads the backup bucket by its name, so `storage/` must be applied first.
+- The older `infra/terraform/data-test/` folder (#659207) was a one-off pipeline test whose bucket was destroyed. It is not one of the layers and must not be applied again, because its bucket name now belongs to `storage/`.
