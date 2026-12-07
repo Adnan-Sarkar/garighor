@@ -28,8 +28,14 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
+*.tfvars
+!*.tfvars.example
+
+# Databricks
 .databricks/
