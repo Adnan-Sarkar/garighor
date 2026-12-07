@@ -1,5 +1,5 @@
 locals {
-  state_bucket = "trainee-${var.trainee_id}-${var.project}-s3-tfstate"
+  state_bucket = "trainee-${var.trainee_id}-${var.project}-s3-iac-state"
 }
 
 # Access logging off: private, TLS-only, versioned state bucket; accepted LOW finding (ADR 0011)
