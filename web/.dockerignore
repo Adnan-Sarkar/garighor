@@ -1,0 +1,17 @@
+# Keep these out of the image: local packages, old builds, secrets and logs
+
+# Packages are installed fresh inside the image
+node_modules
+
+# Old build and test output (the image builds its own dist)
+dist
+coverage
+
+# Secrets
+.env
+.env.*
+
+# Logs and Docker files
+*.log
+Dockerfile
+.dockerignore
