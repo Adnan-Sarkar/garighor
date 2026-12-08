@@ -46,6 +46,23 @@ variable "availability_zone" {
   default     = "ap-south-1a"
 }
 
+variable "instance_type" {
+  description = "Server size allowed by the AWS guideline"
+  type        = string
+  default     = "t3a.medium"
+}
+
+variable "root_volume_size" {
+  description = "Root disk size in GB (gp3, AWS guideline maximum 30)"
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.root_volume_size >= 8 && var.root_volume_size <= 30
+    error_message = "The root disk must be between 8 and 30 GB."
+  }
+}
+
 variable "alert_email" {
   description = "Email address that receives the platform alerts"
   type        = string

@@ -23,6 +23,16 @@ output "app_instance_profile_name" {
   value       = aws_iam_instance_profile.app.name
 }
 
+output "app_instance_id" {
+  description = "ID of trainee-30243-garighor-ec2-app-01, the SSM target"
+  value       = aws_instance.app.id
+}
+
+output "app_public_ip" {
+  description = "Public IP of the server; it changes at every start"
+  value       = aws_instance.app.public_ip
+}
+
 output "alerts_topic_arn" {
   description = "ARN of trainee-30243-garighor-sns-alerts"
   value       = aws_sns_topic.alerts.arn
