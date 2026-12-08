@@ -1,0 +1,16 @@
+# Keep these out of the image: local packages, tests, secrets and logs
+
+# Packages are installed fresh inside the image
+node_modules
+
+# Tests are not needed to run the service
+test
+
+# Secrets
+.env
+.env.*
+
+# Logs and Docker files
+*.log
+Dockerfile
+.dockerignore

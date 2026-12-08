@@ -1,0 +1,22 @@
+# Keep these out of the image: local packages, caches, tests, secrets and logs
+
+# Packages are installed fresh inside the image
+.venv
+
+# Python and tool caches (in any folder)
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+
+# Tests are not needed to run the worker
+tests
+
+# Secrets
+.env
+.env.*
+
+# Logs and Docker files
+*.log
+Dockerfile
+.dockerignore
