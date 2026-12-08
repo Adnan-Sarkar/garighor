@@ -39,3 +39,6 @@ Thumbs.db
 
 # Databricks
 .databricks/
+
+# Vagrant
+.vagrant/
