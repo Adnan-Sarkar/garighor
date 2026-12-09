@@ -12,3 +12,8 @@ output "ecr_repository_urls" {
   description = "ECR repository URL for each service"
   value       = { for service, repo in aws_ecr_repository.this : service => repo.repository_url }
 }
+
+output "ci_role_arn" {
+  description = "ARN of trainee-30243-garighor-role-ci, used by the GitHub Actions workflow"
+  value       = aws_iam_role.ci.arn
+}

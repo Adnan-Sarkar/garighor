@@ -3,11 +3,11 @@
 | Item     | Value                                                    |
 | -------- | -------------------------------------------------------- |
 | Project  | GariGhor                                                 |
-| Version  | 1.1; the final version is due at Checkpoint 4            |
-| Date     | 5 December 2026                                          |
+| Version  | 1.2; the final version is due at Checkpoint 4            |
+| Date     | 9 December 2026                                          |
 | Author   | Adnan Sarkar (trainee-30243)                             |
-| Redmine  | #659097, #660635                                         |
-| Changes  | 1.1: file renamed to 04-technical-specification.md as the Documentation Guideline requires; content unchanged |
+| Redmine  | #659097, #660635, #659151                                |
+| Changes  | 1.1: file renamed to 04-technical-specification.md as the Documentation Guideline requires; content unchanged; 1.2: CI role approved and created (sections 7, 12 and 15) |
 | Status   | For client review                                        |
 
 ## Contents
@@ -145,7 +145,7 @@ All resources are created by Terraform, in one region, with names `trainee-30243
 | EC2 instance              | `trainee-30243-garighor-ec2-app-01`          | t3a.medium, gp3 30 GB, k3s from user data                     |
 | IAM role (instance)       | `trainee-30243-garighor-role-app`            | Permissions boundary `BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY`; ECR pull, backup bucket, application parameters, SSM, CloudWatch Logs, assume the export role |
 | IAM role (export job)     | `trainee-30243-garighor-role-export`         | Same boundary; write to the raw data bucket and read the Databricks token only; assumed by the export job |
-| IAM role (CI)             | `trainee-30243-garighor-role-ci`             | Same boundary; trusted only by GitHub Actions from this repository (OIDC); push to ECR and start SSM Run Command; pending the client's approval |
+| IAM role (CI)             | `trainee-30243-garighor-role-ci`             | Same boundary; trusted only by GitHub Actions on the `main` branch of this repository (OIDC); push to the project ECR repositories; SSM Run Command is added with the PROD deploy |
 | IAM role (scheduler)      | `trainee-30243-garighor-role-scheduler`      | Same boundary; start and stop the one EC2 instance only       |
 | ECR repositories          | `trainee-30243-garighor-ecr-<service>`       | One per image; scan on push                                  |
 | S3 buckets                | `-s3-iac-state`, `-s3-backup`, `-s3-data-raw` | Private, encrypted, public access blocked                     |
@@ -217,7 +217,8 @@ The pipeline runs on GitHub Actions, with OIDC access to AWS through the role `t
 | Access to AWS   | Personal IAM user with MFA; roles carry the trainee permissions boundary and only the permissions they need |
 | Server access   | No SSH and no port 22; administration through SSM Session Manager                           |
 | Network         | Inbound 80 and 443 only; NetworkPolicies inside the cluster; databases and Redis not exposed  |
-| Supply chain    | Semgrep code scan, Trivy dependency, configuration and image scans, an SBOM per image, ECR scan on push; images run as non-root users |
+| Supply chain    | Semgrep code scan, Trivy dependency, configuration and image scans, an SBOM per image, ECR scan on push; images run as non-root users; GitHub Actions pinned to full commit SHAs and the Trivy download checked against its SHA-256 checksum |
+| Identifiers in code | The AWS account ID, role ARN and ECR address in the workflow, and the GitHub owner and repository IDs in the CI role trust policy, are identifiers, not credentials; the CI role accepts only GitHub tokens for this repository's `main` branch, and no AWS access keys are stored anywhere |
 | Application     | Signed tokens with roles; owner-only actions refused for caretakers                          |
 | Personal data   | Driver emails are used only for receipts; plates are hashed and emails dropped before the report |
 
@@ -247,6 +248,6 @@ The job takes the date as a parameter, so any day can be re-run or back-filled w
 
 | Item                                                    | Status                                    |
 | ------------------------------------------------------- | ----------------------------------------- |
-| CI role `trainee-30243-garighor-role-ci` for GitHub Actions | Waiting for the client's approval (the GitHub OIDC provider already exists); Jenkins on the DEV VM is the fallback |
+| CI role `trainee-30243-garighor-role-ci` for GitHub Actions | Closed: approved by the client on 8 December and created in Terraform (#659151) |
 | Memory requests and limits per pod                      | Measured in Week 2                        |
 | Log forwarder for CloudWatch Logs                       | Chosen in WBS 2.4.4                        |

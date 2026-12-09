@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.1 |
-| Date | 5 December 2026 |
-| Redmine | #659097, #660635 |
-| Changes | 1.1: version added to the header; the decision is unchanged |
+| Version | 1.2 |
+| Date | 9 December 2026 |
+| Redmine | #659097, #660635, #659151 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: CI role approved and created; actions pinned to commit SHAs |
 
 ## Context
 
@@ -32,5 +32,6 @@ Use GitHub Actions with OIDC, through the existing identity provider and the tra
 
 ## Consequences
 
-- The client's approval of the CI role was requested on 4 December; it is needed before WBS 2.3.2 on 9 December.
+- The client approved the CI role on 8 December. It is created in Terraform in `infra/terraform/storage/iam-ci.tf` (#659151). Its trust policy accepts only GitHub tokens for the `main` branch of this repository, matched by GitHub's subject with the owner and repository IDs, and it may push only to the project ECR repositories. The SSM Run Command permission is added with the PROD deploy.
+- Every third-party action in the workflows is pinned to a full commit SHA. Trivy is downloaded from its release page and checked against its SHA-256 checksum instead of using the Trivy GitHub Actions, whose version tags were hijacked in March 2026.
 - If the fallback is used, this record is updated with the reason and the date.
