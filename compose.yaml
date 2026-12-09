@@ -2,7 +2,8 @@ name: garighor
 
 services:
   postgres:
-    image: postgres:18.7-alpine
+    build: ./infra/postgres
+    image: garighor/postgres:local
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -24,7 +25,8 @@ services:
       start_period: 10s
 
   redis:
-    image: redis:8.10.3-alpine
+    build: ./infra/redis
+    image: garighor/redis:local
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?run scripts/init-env.sh first}
@@ -49,7 +51,8 @@ services:
       retries: 10
 
   mailpit:
-    image: axllent/mailpit:v1.34.1
+    build: ./infra/mailpit
+    image: garighor/mailpit:local
     restart: unless-stopped
     ports:
       - "127.0.0.1:1025:1025"

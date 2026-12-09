@@ -31,7 +31,7 @@ variable "cost_center" {
 variable "services" {
   description = "Parts that get their own container image and ECR repository"
   type        = set(string)
-  default     = ["users-api", "spaces-api", "sessions-api", "billing-api", "notifier-worker", "web"]
+  default     = ["users-api", "spaces-api", "sessions-api", "billing-api", "notifier-worker", "web", "postgres", "redis", "mailpit"]
 }
 
 variable "images_to_keep" {

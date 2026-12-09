@@ -3,11 +3,11 @@
 | Item     | Value                        |
 | -------- | ---------------------------- |
 | Project  | GariGhor                     |
-| Version  | 1.1 (re-plan for the final freeze on 24 Dec) |
-| Date     | 5 December 2026              |
+| Version  | 1.2                          |
+| Date     | 9 December 2026              |
 | Author   | Adnan Sarkar (trainee-30243) |
-| Redmine  | #659097, #660635             |
-| Changes  | 1.1: dates updated for the final freeze on 24 Dec; specification renamed |
+| Redmine  | #659097, #660635, #661554    |
+| Changes  | 1.1: dates updated for the final freeze on 24 Dec; specification renamed; 1.2: W2 hours and must-have rows updated for Tasks #661223 and #661554 |
 | Status   | For client review            |
 
 ## Contents
@@ -68,12 +68,12 @@ The technical detail is in the [Technical Specification](04-technical-specificat
 | # | Must-have                         | How it is proven                                                                                   | Checkpoint | WBS                     |
 | - | --------------------------------- | -------------------------------------------------------------------------------------------------- | ---------- | ----------------------- |
 | 1 | DEV and PROD environments         | The application works in the DEV VM and on the PROD address                                         | 2          | 2.2.1, 2.2.2, 2.4.3     |
-| 2 | Infrastructure as code            | Both environments destroyed and rebuilt from code, with the time recorded                            | 2          | 2.1.2, 2.1.3, 2.6.2     |
-| 3 | Containers on Kubernetes          | `kubectl get pods` shows every part Ready in both environments                                       | 2          | 2.3.1, 2.4.1            |
+| 2 | Infrastructure as code            | Both environments destroyed and rebuilt from code, with the time recorded                            | 2          | 2.1.2, 2.1.3, 2.1.5, 2.6.2 |
+| 3 | Containers on Kubernetes          | `kubectl get pods` shows every part Ready in both environments                                       | 2          | 2.3.1, 2.3.3, 2.4.1     |
 | 4 | Safe, automated releases          | A commit reaches PROD after tests, lint, code, dependency, configuration, secret and image scans and approval; an SBOM is kept for each image; the DEV and PROD image digests match; a bad release is rolled back with no failed requests | 3 | 2.3.2, 3.1.1–3.1.3 |
 | 5 | Monitoring, alerts and SLO        | Dashboards for every part; killing a pod sends an alert email; the SLO panel shows the measured level | 3          | 3.2.1, 3.2.2            |
 | 6 | Backups, recovery and chaos tests | Hourly backups in S3; restore drill with measured RTO and RPO; pod, database and server failure tests | 4          | 2.5.1, 4.1.1, 4.1.2     |
-| 7 | Security                          | Secret scan finds nothing; only 80 and 443 open; least-privilege roles; NetworkPolicies; code, dependencies, configuration and images pass the scans | 4       | 2.4.2, 2.4.4, 3.1.1, 4.2.1 |
+| 7 | Security                          | Secret scan finds nothing; only 80 and 443 open; least-privilege roles; NetworkPolicies; code, dependencies, configuration and images pass the scans | 4       | 2.3.3, 2.4.2, 2.4.4, 3.1.1, 4.2.1 |
 | 8 | Daily data pipeline and report    | Several days of run history; a failed check and its email; the same day run twice with the same figures; silver and gold rebuilt from raw | 4 | 1.2.4, 3.3.1–3.3.4, 4.3.1 |
 | 9 | Cost known and low                | Server stops every evening and before weekends and holidays; Cost Explorer checked twice a week; Cost Report | 4 | 2.4.5, 2.6.1, 4.4.1 |
 | 10 | Handover documents               | PROD rebuilt using only the documents; gaps fixed; release declaration states what is in PROD        | 4          | 4.5.1, 4.5.2, 4.7.2     |
@@ -105,11 +105,11 @@ Redmine holds the live plan: one Epic per week, Stories for results the client c
 | Week | Dates     | Epic                                                       | Milestone                                    | Est. h |
 | ---- | --------- | ---------------------------------------------------------- | -------------------------------------------- | -----: |
 | W1   | 1–5 Dec   | Plan the engagement and run GariGhor locally (#659053)     | Checkpoint 1 · Plan approved                 | 30.0   |
-| W2   | 7–11 Dec  | Put GariGhor live in DEV and PROD (#659132)                | Checkpoint 2 · Platform live                 | 39.5   |
+| W2   | 7–11 Dec  | Put GariGhor live in DEV and PROD (#659132)                | Checkpoint 2 · Platform live                 | 42.25  |
 | W3   | 14–18 Dec | Ship changes safely and see every service's health (#659208) | Checkpoint 3 · Safe changes, visible health | 29.5   |
 | W4   | 21–24 Dec | Prove GariGhor is ready and freeze the final release (#659224) | Checkpoint 4 and final freeze, Thu 24 Dec 17:00 | 27.5   |
 | W5   | 28–29 Dec | Present and hand over GariGhor (#659240)                   | Final presentation, clean-up and reflection  | 4.5    |
-|      |           |                                                            | **Total**                                    | **131.0** |
+|      |           |                                                            | **Total**                                    | **133.75** |
 
 No work on 16 December (Victory Day), 25 December (Christmas) and 30 December; the server is stopped before both holidays. W1 includes the re-plan on 5 December (#660635) for the updated schedule.
 
