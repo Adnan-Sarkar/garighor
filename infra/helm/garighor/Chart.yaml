@@ -1,0 +1,6 @@
+apiVersion: v2
+name: garighor
+description: GariGhor parking app with its Postgres, Redis and Mailpit
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

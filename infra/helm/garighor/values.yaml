@@ -1,0 +1,131 @@
+# Settings shared by DEV and PROD.
+# values-dev.yaml and values-prod.yaml hold only what differs.
+
+image:
+  registry: 072262450408.dkr.ecr.ap-south-1.amazonaws.com
+  prefix: trainee-30243-garighor-ecr
+  # Commit SHA of the images to run, set at install time with --set image.tag=<sha>
+  tag: ""
+  # Docker registry Secret that holds the ECR login
+  pullSecret: ecr-pull
+
+replicas: 1
+siteTimezone: Asia/Dhaka
+logLevel: info
+
+apps:
+  users-api:
+    port: 3001
+    user: 1000
+    secret: users-api
+    waitForPostgres: true
+    env:
+      DB_HOST: postgres
+    resources:
+      requests: { cpu: 50m, memory: 96Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+
+  spaces-api:
+    port: 3002
+    user: 1000
+    secret: spaces-api
+    waitForPostgres: true
+    env:
+      DB_HOST: postgres
+      SITE_CAPACITY: "50"
+    resources:
+      requests: { cpu: 50m, memory: 96Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+
+  sessions-api:
+    port: 3003
+    user: 10001
+    secret: sessions-api
+    waitForPostgres: true
+    env:
+      DB_HOST: postgres
+      SPACES_URL: http://spaces-api:3002
+      BILLING_URL: http://billing-api:3004
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+
+  billing-api:
+    port: 3004
+    user: 10001
+    secret: billing-api
+    waitForPostgres: true
+    env:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    resources:
+      requests: { cpu: 50m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 256Mi }
+
+  notifier-worker:
+    port: 3005
+    user: 10001
+    secret: notifier-worker
+    env:
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { cpu: 250m, memory: 128Mi }
+
+  web:
+    port: 8080
+    user: 101
+    # nginx has no /health or /ready, so both probes ask for the start page
+    livenessPath: /
+    readinessPath: /
+    # nginx writes its temporary files here
+    writableDirs:
+      - /var/cache/nginx
+    resources:
+      requests: { cpu: 25m, memory: 32Mi }
+      limits: { cpu: 250m, memory: 64Mi }
+
+postgres:
+  # Secret with POSTGRES_PASSWORD and the four database passwords
+  secret: postgres
+  storage: 2Gi
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 1000m, memory: 512Mi }
+
+redis:
+  # Secret with REDIS_PASSWORD
+  secret: redis
+  storage: 512Mi
+  resources:
+    requests: { cpu: 25m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+mailpit:
+  storage: 256Mi
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+# Web traffic: Traefik, which comes with k3s, sends each path to its service
+ingress:
+  className: traefik
+  routes:
+    - path: /api/v1/auth
+      app: users-api
+    - path: /api/v1/users
+      app: users-api
+    - path: /api/v1/spaces
+      app: spaces-api
+    - path: /api/v1/sessions
+      app: sessions-api
+    - path: /api/v1/invoices
+      app: billing-api
+    - path: /api/v1/tariff
+      app: billing-api
+    - path: /
+      app: web

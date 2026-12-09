@@ -1,0 +1,5 @@
+# DEV: the Vagrant VM
+replicas: 1
+
+postgres:
+  storage: 1Gi
