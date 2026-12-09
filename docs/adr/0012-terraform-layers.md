@@ -1,12 +1,12 @@
 # ADR 0012: Split the Terraform code into bootstrap, storage and platform layers
 
-| Item    | Value                                  |
-| ------- | -------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2 |
-| Version | 1.0                                    |
-| Date    | 7 December 2026                        |
-| Redmine | #659141                                |
-| Changes | 1.0: first version                     |
+| Item    | Value                                                |
+| ------- | ---------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2               |
+| Version | 1.1                                                  |
+| Date    | 9 December 2026                                      |
+| Redmine | #659141, #659151                                     |
+| Changes | 1.0: first version; 1.1: CI role added to `storage/` |
 
 ## Context
 
@@ -27,7 +27,7 @@ The AWS resources are split into three layers under `infra/terraform/`, each wit
 | Folder       | Holds                                                                                             | State key                     | Lifetime                   |
 | ------------ | ------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------- |
 | `bootstrap/` | State bucket `trainee-30243-garighor-s3-iac-state`                                                | `bootstrap/terraform.tfstate` | Whole project              |
-| `storage/`   | Buckets `-s3-backup` and `-s3-data-raw`, ECR repositories `-ecr-<service>`                        | `storage/terraform.tfstate`   | Whole project              |
+| `storage/`   | Buckets `-s3-backup` and `-s3-data-raw`, ECR repositories `-ecr-<service>`, CI role `-role-ci`    | `storage/terraform.tfstate`   | Whole project              |
 | `platform/`  | VPC, subnet, internet gateway, route table, security group, role-app, instance profile, SNS topic | `platform/terraform.tfstate`  | Can be rebuilt any weekend |
 
 Each folder has the same `versions.tf` (Terraform 1.10 or newer, AWS provider 6.x, lock file committed) and `providers.tf` (region ap-south-1 and the four default tags). State locking uses the S3 lock file (`use_lockfile = true`).
@@ -43,4 +43,5 @@ Each folder has the same `versions.tf` (Terraform 1.10 or newer, AWS provider 6.
 - Handover destroy order: `platform`, then `storage`, then `bootstrap`. For `bootstrap`, the backend block is removed and the state moved to local with `terraform init -migrate-state` before `terraform destroy`. The steps go into the Recovery Plan (`docs/07-recovery.md`).
 - Buckets use `force_destroy` and repositories use `force_delete`, so destroy also removes their contents; there is no `prevent_destroy`.
 - `platform/` reads the backup bucket by its name, so `storage/` must be applied first.
+- The CI role lives in `storage/` next to the ECR repositories it pushes to, so a weekend rebuild of `platform/` does not break the pipeline.
 - The older `infra/terraform/data-test/` folder (#659207) was a one-off pipeline test whose bucket was destroyed. It is not one of the layers and must not be applied again, because its bucket name now belongs to `storage/`.
