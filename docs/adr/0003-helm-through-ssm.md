@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.1 |
-| Date | 5 December 2026 |
-| Redmine | #659097, #660635 |
-| Changes | 1.1: version added to the header; the decision is unchanged |
+| Version | 1.2 |
+| Date | 9 December 2026 |
+| Redmine | #659097, #660635, #659154 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: one chart for the whole application instead of one chart per part |
 
 ## Context
 
@@ -23,13 +23,14 @@ Releases must reach PROD automatically, as the same build that passed DEV, and a
 
 ## Decision
 
-Package each part as a Helm chart with DEV and PROD values. Deploy to PROD with `helm upgrade --atomic` run on the server through SSM Run Command.
+Package the whole application, its six parts and its data stores, as one Helm chart (`infra/helm/garighor`) with DEV and PROD values, installed as one release. Deploy to PROD with `helm upgrade --atomic` run on the server through SSM Run Command.
 
 ## Why
 
 - `--atomic` rolls a release back automatically when pods do not become healthy; `helm rollback` returns to any earlier release.
 - No inbound port beyond 80 and 443 is needed for deployment.
-- The same charts are used in DEV and PROD; only values differ.
+- The same chart is used in DEV and PROD; only values differ.
+- The parts are built and released together from one repository, so one release gives one `--atomic` upgrade and one rollback for the whole application.
 
 ## Consequences
 

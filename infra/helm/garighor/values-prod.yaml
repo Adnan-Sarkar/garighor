@@ -1,0 +1,5 @@
+# PROD: the EC2 server. Two copies of every stateless part, so one failed pod does not stop the gate.
+replicas: 2
+
+postgres:
+  storage: 5Gi

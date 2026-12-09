@@ -3,11 +3,11 @@
 | Item     | Value                                                    |
 | -------- | -------------------------------------------------------- |
 | Project  | GariGhor                                                 |
-| Version  | 1.2; the final version is due at Checkpoint 4            |
+| Version  | 1.3; the final version is due at Checkpoint 4            |
 | Date     | 9 December 2026                                          |
 | Author   | Adnan Sarkar (trainee-30243)                             |
-| Redmine  | #659097, #660635, #659151                                |
-| Changes  | 1.1: file renamed to 04-technical-specification.md as the Documentation Guideline requires; content unchanged; 1.2: CI role approved and created (sections 7, 12 and 15) |
+| Redmine  | #659097, #660635, #659151, #659154                       |
+| Changes  | 1.1: file renamed to 04-technical-specification.md as the Documentation Guideline requires; content unchanged; 1.2: CI role approved and created (sections 7, 12 and 15); 1.3: one Helm chart for the whole application, Mailpit keeps its mail on a persistent volume (sections 5, 6 and 8) |
 | Status   | For client review                                        |
 
 ## Contents
@@ -115,7 +115,7 @@ These rules are covered by the service tests and were exercised with the gate si
 | ----------------------------- | ------------------------------------------------------ | ---------------- | ------------------------------------------- | ----------------------------- |
 | Postgres (one instance)       | `users_db`, `spaces_db`, `sessions_db`, `billing_db`, each with its own login | In the DEV cluster | In the PROD cluster, on the server's EBS volume | Until handover          |
 | Redis                         | `invoice.paid` stream for receipts                     | In the DEV cluster | In the PROD cluster                        | Until handover                |
-| Mailpit                       | Test inbox for receipts                                 | In the DEV cluster | In the PROD cluster                        | In memory                     |
+| Mailpit                       | Test inbox for receipts                                 | In the DEV cluster | In the PROD cluster                        | On a persistent volume, until handover |
 | S3 `trainee-30243-garighor-s3-iac-state` | Terraform state                              | —                | S3                                          | Until handover                |
 | S3 `trainee-30243-garighor-s3-backup`   | Hourly database backups                       | MinIO            | S3                                          | Kept for the project          |
 | S3 `trainee-30243-garighor-s3-data-raw` | Raw daily export, `<entity>/date=YYYY-MM-DD/`, never edited | MinIO | S3                                      | Kept for the project          |
@@ -127,7 +127,7 @@ These rules are covered by the service tests and were exercised with the gate si
 | Where         | Vagrant VM on the engineer's laptop                   | One EC2 t3a.medium, 30 GB gp3, in the assigned region       |
 | Kubernetes    | k3s, single node                                      | k3s, single node                                           |
 | Built from    | Vagrantfile and the shared k3s install script         | Terraform and the same k3s install script in user data     |
-| Charts        | Same Helm charts, DEV values                          | Same Helm charts, PROD values                              |
+| Charts        | Same Helm chart, DEV values                           | Same Helm chart, PROD values                               |
 | Object storage | MinIO                                                | S3                                                         |
 | Images        | Same images as PROD, from ECR                         | From ECR                                                   |
 | Access        | Local                                                 | Users on 80/443; administration through SSM Session Manager only |
@@ -156,7 +156,7 @@ All resources are created by Terraform, in one region, with names `trainee-30243
 
 ## 8. Kubernetes and deployment
 
-- Each part has a Helm chart; DEV and PROD differ only in their values files.
+- One Helm chart, `infra/helm/garighor`, deploys all parts and data stores as one release; DEV and PROD differ only in their values files.
 - Every pod has CPU and memory requests and limits, a readiness probe and a liveness probe, and runs as a non-root user.
 - Stateless services run two replicas in PROD so a single pod failure does not stop the gate.
 - Traefik, bundled with k3s, is the ingress: `/` goes to the web app and `/api/*` to the services.

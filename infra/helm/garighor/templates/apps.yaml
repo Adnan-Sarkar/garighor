@@ -1,0 +1,113 @@
+{{- /*
+One Deployment and one Service for each app part listed under "apps" in values.yaml.
+*/}}
+{{- range $name, $app := .Values.apps }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  replicas: {{ $.Values.replicas }}
+  selector:
+    matchLabels:
+      {{- include "garighor.selector" (dict "root" $ "name" $name) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "garighor.labels" (dict "root" $ "name" $name) | nindent 8 }}
+    spec:
+      {{- include "garighor.podSecurity" (dict "user" $app.user "group" $app.user) | nindent 6 }}
+      imagePullSecrets:
+        - name: {{ $.Values.image.pullSecret }}
+      {{- if $app.waitForPostgres }}
+      # The API creates its tables at start and stops if Postgres is not up yet,
+      # so this first container waits until Postgres answers. -U is needed because
+      # the app user (for example 1000) has no name in the postgres image.
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ include "garighor.image" (dict "root" $ "name" "postgres") }}
+          command: ["sh", "-c", "until pg_isready -h postgres -p 5432 -U postgres; do sleep 2; done"]
+          {{- include "garighor.containerSecurity" . | nindent 10 }}
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 32Mi }
+      {{- end }}
+      containers:
+        - name: {{ $name }}
+          image: {{ include "garighor.image" (dict "root" $ "name" $name) }}
+          ports:
+            - name: http
+              containerPort: {{ $app.port }}
+          {{- with $app.secret }}
+          envFrom:
+            - secretRef:
+                name: {{ . }}
+          {{- end }}
+          env:
+            - name: LOG_LEVEL
+              value: {{ $.Values.logLevel | quote }}
+            - name: SITE_TIMEZONE
+              value: {{ $.Values.siteTimezone | quote }}
+            {{- range $key, $value := $app.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          # Startup: give the part up to 60 seconds to start (first start runs migrations)
+          startupProbe:
+            httpGet:
+              path: {{ $app.livenessPath | default "/health" }}
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          # Liveness: restart the container if it stops answering
+          livenessProbe:
+            httpGet:
+              path: {{ $app.livenessPath | default "/health" }}
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          # Readiness: send traffic only when the part and its database are ready
+          readinessProbe:
+            httpGet:
+              path: {{ $app.readinessPath | default "/ready" }}
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            {{- toYaml $app.resources | nindent 12 }}
+          {{- include "garighor.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- range $index, $dir := $app.writableDirs }}
+            - name: writable-{{ $index }}
+              mountPath: {{ $dir }}
+            {{- end }}
+      # The file system is read-only, so give each writable folder its own empty volume
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- range $index, $dir := $app.writableDirs }}
+        - name: writable-{{ $index }}
+          emptyDir: {}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" $name) | nindent 4 }}
+spec:
+  selector:
+    {{- include "garighor.selector" (dict "root" $ "name" $name) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $app.port }}
+      targetPort: http
+{{- end }}

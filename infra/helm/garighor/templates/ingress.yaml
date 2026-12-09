@@ -1,0 +1,24 @@
+{{- /*
+Web traffic: Traefik (part of k3s) sends each path to its service.
+The longest matching path wins, so "/" only gets what no API path takes.
+*/}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: garighor
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "garighor") | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - http:
+        paths:
+          {{- range .Values.ingress.routes }}
+          - path: {{ .path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .app }}
+                port:
+                  number: {{ (index $.Values.apps .app).port }}
+          {{- end }}
