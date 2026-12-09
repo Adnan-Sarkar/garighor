@@ -39,3 +39,15 @@ variable "images_to_keep" {
   type        = number
   default     = 10
 }
+
+variable "secrets_version" {
+  description = "Raise by one to generate new values for every secret in Parameter Store"
+  type        = number
+  default     = 1
+}
+
+variable "owner_username" {
+  description = "Login name of the GariGhor owner account"
+  type        = string
+  default     = "owner"
+}
