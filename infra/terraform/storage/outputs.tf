@@ -17,3 +17,8 @@ output "ci_role_arn" {
   description = "ARN of trainee-30243-garighor-role-ci, used by the GitHub Actions workflow"
   value       = aws_iam_role.ci.arn
 }
+
+output "parameter_names" {
+  description = "Names of the GariGhor parameters in Parameter Store"
+  value       = concat([for parameter in aws_ssm_parameter.secret : parameter.name], [aws_ssm_parameter.owner_username.name])
+}
