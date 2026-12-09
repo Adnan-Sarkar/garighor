@@ -1,16 +1,16 @@
 # ADR 0015: Store container images in Amazon ECR
 
-| Item    | Value                                  |
-| ------- | -------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2 |
-| Version | 1.0                                    |
-| Date    | 7 December 2026                        |
-| Redmine | #659141                                |
-| Changes | 1.0: first version                     |
+| Item    | Value                                                                                                |
+| ------- | ---------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2                                                               |
+| Version | 1.1                                                                                                  |
+| Date    | 9 December 2026                                                                                      |
+| Redmine | #659141, #661554                                                                                     |
+| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016) |
 
 ## Context
 
-Must-have 4 requires a tested and security-checked path to PROD with rollback, and the project plan's acceptance check for it is that the DEV and PROD image digests match. Spec §2 and §6 say the pipeline pushes images to ECR and both DEV and PROD run them from there; spec §7 fixes one repository per image, named `trainee-30243-garighor-ecr-<service>`, with scan on push. The AWS guideline lists ECR for container images, and the Handbook allows nothing paid outside the assigned AWS account. GariGhor has six images.
+Must-have 4 requires a tested and security-checked path to PROD with rollback, and the project plan's acceptance check for it is that the DEV and PROD image digests match. Spec §2 and §6 say the pipeline pushes images to ECR and both DEV and PROD run them from there; spec §7 fixes one repository per image, named `trainee-30243-garighor-ecr-<service>`, with scan on push. The AWS guideline lists ECR for container images, and the Handbook allows nothing paid outside the assigned AWS account. GariGhor has nine images: the six application parts and the hardened Postgres, Redis and Mailpit images (ADR 0016).
 
 ## Options
 
@@ -22,15 +22,15 @@ Must-have 4 requires a tested and security-checked path to PROD with rollback, a
 
 ## Decision
 
-| Setting      | Value                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker and web |
-| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                            |
-| Tags         | Immutable: a pushed tag can never point to another image                                                                                            |
-| Scanning     | Scan on push                                                                                                                                        |
-| Encryption   | KMS with the AWS-managed key                                                                                                                        |
-| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                       |
-| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                     |
+| Setting      | Value                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker, web, postgres, redis and mailpit |
+| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                                                      |
+| Tags         | Immutable: a pushed tag can never point to another image                                                                                                                      |
+| Scanning     | Scan on push                                                                                                                                                                  |
+| Encryption   | KMS with the AWS-managed key                                                                                                                                                  |
+| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                                                 |
+| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                                               |
 
 ## Why
 
