@@ -1,12 +1,12 @@
 # ADR 0015: Store container images in Amazon ECR
 
-| Item    | Value                                                                                                |
-| ------- | ---------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2                                                               |
-| Version | 1.1                                                                                                  |
-| Date    | 9 December 2026                                                                                      |
-| Redmine | #659141, #661554                                                                                     |
-| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016) |
+| Item    | Value                                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2                                                                                                   |
+| Version | 1.2                                                                                                                                      |
+| Date    | 10 December 2026                                                                                                                         |
+| Redmine | #659141, #661554, #659159                                                                                                                |
+| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016); 1.2: repository for the Helm chart |
 
 ## Context
 
@@ -22,15 +22,15 @@ Must-have 4 requires a tested and security-checked path to PROD with rollback, a
 
 ## Decision
 
-| Setting      | Value                                                                                                                                                                         |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker, web, postgres, redis and mailpit |
-| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                                                      |
-| Tags         | Immutable: a pushed tag can never point to another image                                                                                                                      |
-| Scanning     | Scan on push                                                                                                                                                                  |
-| Encryption   | KMS with the AWS-managed key                                                                                                                                                  |
-| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                                                 |
-| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                                               |
+| Setting      | Value                                                                                                                                                                                                                                                                            |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker, web, postgres, redis and mailpit; plus `trainee-30243-garighor-ecr-chart/garighor` for the Helm chart as an OCI artifact (ADR 0003) |
+| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                                                                                                                                                         |
+| Tags         | Immutable: a pushed tag can never point to another image                                                                                                                                                                                                                         |
+| Scanning     | Scan on push                                                                                                                                                                                                                                                                     |
+| Encryption   | KMS with the AWS-managed key                                                                                                                                                                                                                                                     |
+| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                                                                                                                                                    |
+| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                                                                                                                                                  |
 
 ## Why
 
@@ -45,4 +45,5 @@ Must-have 4 requires a tested and security-checked path to PROD with rollback, a
 - ECR refuses a push of a tag that already exists, so every build needs a new tag; WBS 2.3.2 already plans one tag per commit.
 - A rollback can only go back to one of the 10 images still kept.
 - The AWS-managed key needs the Trivy exception AWS-0033, listed in ADR 0013.
-- ECR login tokens last 12 hours, so k3s needs a way to refresh its pull credentials; this must be handled when k3s is set up on the server.
+- ECR login tokens last 12 hours. Every PROD deploy creates a fresh pull Secret with the server role, and after a restart the pods start from the images already on the server.
+- The chart repository also has immutable tags, so every chart change needs a new chart version.

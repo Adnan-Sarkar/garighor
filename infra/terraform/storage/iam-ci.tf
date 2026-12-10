@@ -35,7 +35,7 @@ data "aws_iam_policy_document" "ci_trust" {
 
 resource "aws_iam_role" "ci" {
   name                 = "${local.name_prefix}-role-ci"
-  description          = "GitHub Actions on main: build and push images to ECR"
+  description          = "GitHub Actions on main: push images and the chart to ECR, deploy PROD through SSM"
   assume_role_policy   = data.aws_iam_policy_document.ci_trust.json
   permissions_boundary = local.boundary_arn
 
@@ -62,7 +62,39 @@ data "aws_iam_policy_document" "ci" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = [for repo in aws_ecr_repository.this : repo.arn]
+    resources = concat(
+      [for repo in aws_ecr_repository.this : repo.arn],
+      [aws_ecr_repository.chart.arn]
+    )
+  }
+
+  # PROD deploy (ADR 0003): run AWS-RunShellScript only on our own tagged server
+  statement {
+    sid       = "DeployCommandOnServer"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ec2:${var.region}:${local.account_id}:instance/*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "ssm:resourceTag/Owner"
+      values   = ["trainee-${var.trainee_id}"]
+    }
+  }
+
+  statement {
+    sid       = "DeployCommandDocument"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ssm:${var.region}::document/AWS-RunShellScript"]
+  }
+
+  # These two actions do not support resource-level permissions
+  statement {
+    sid = "DeployReadResult"
+    actions = [
+      "ec2:DescribeInstances",
+      "ssm:GetCommandInvocation",
+    ]
+    resources = ["*"]
   }
 }
 

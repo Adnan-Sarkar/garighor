@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.2 |
-| Date | 9 December 2026 |
-| Redmine | #659097, #660635, #659154 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: one chart for the whole application instead of one chart per part |
+| Version | 1.3 |
+| Date | 10 December 2026 |
+| Redmine | #659097, #660635, #659154, #659159 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: one chart for the whole application instead of one chart per part; 1.3: chart stored in ECR, deploy sent by the CI role, Helm 4 `--rollback-on-failure` |
 
 ## Context
 
@@ -19,20 +19,21 @@ Releases must reach PROD automatically, as the same build that passed DEV, and a
 | Argo CD (GitOps) | Pull-based, self-healing | About 400 MB more memory on a 4 GB server |
 | kubectl apply with plain manifests | Simple | No release history or automatic rollback |
 | SSH into the server | Familiar | Opens port 22, against the security plan |
-| Helm through SSM Run Command | Release history, `--atomic` rollback; SSM needs no open port and is an allowed service | Deploy depends on SSM being reachable |
+| Helm through SSM Run Command | Release history, automatic rollback on failure; SSM needs no open port and is an allowed service | Deploy depends on SSM being reachable |
 
 ## Decision
 
-Package the whole application, its six parts and its data stores, as one Helm chart (`infra/helm/garighor`) with DEV and PROD values, installed as one release. Deploy to PROD with `helm upgrade --atomic` run on the server through SSM Run Command.
+Package the whole application, its six parts and its data stores, as one Helm chart (`infra/helm/garighor`) with DEV and PROD values, installed as one release. Deploy to PROD with `helm upgrade --rollback-on-failure` run on the server through SSM Run Command. The chart is stored in ECR as an OCI artifact and downloaded by the server role; the CI role sends the Run Command from the Deploy PROD workflow.
 
 ## Why
 
-- `--atomic` rolls a release back automatically when pods do not become healthy; `helm rollback` returns to any earlier release.
+- `--rollback-on-failure` (the Helm 4 name of `--atomic`) rolls a release back automatically when pods do not become healthy; `helm rollback` returns to any earlier release.
 - No inbound port beyond 80 and 443 is needed for deployment.
 - The same chart is used in DEV and PROD; only values differ.
-- The parts are built and released together from one repository, so one release gives one `--atomic` upgrade and one rollback for the whole application.
+- The parts are built and released together from one repository, so one release gives one upgrade and one rollback for the whole application.
 
 ## Consequences
 
 - Each deploy is logged in SSM, which also serves as evidence.
-- The pipeline needs permission to call SSM Run Command (see ADR 0008).
+- The CI role may send SSM Run Command only with the `AWS-RunShellScript` document and only to the Owner-tagged server (ADR 0008). Trainee IAM users may not send Run Commands, so PROD deploys always go through the pipeline.
+- The chart repository has immutable tags, so every chart change needs a new chart version (ADR 0015).

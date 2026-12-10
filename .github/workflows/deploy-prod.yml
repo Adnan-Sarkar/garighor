@@ -1,0 +1,67 @@
+name: Deploy PROD
+
+# Started by hand: Actions > Deploy PROD > Run workflow, on main.
+# The approval gate and the promotion from DEV come with #659211.
+on:
+    workflow_dispatch:
+        inputs:
+            image_tag:
+                description: "Full commit SHA of the images to deploy"
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+# Never run two PROD deploys at the same time
+concurrency:
+    group: deploy-prod
+    cancel-in-progress: false
+
+env:
+    AWS_REGION: ap-south-1
+    CI_ROLE_ARN: arn:aws:iam::072262450408:role/trainee-30243-garighor-role-ci
+    HELM_VERSION: v4.3.3
+    HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+
+jobs:
+    deploy:
+        name: Deploy to PROD through SSM
+        runs-on: ubuntu-24.04
+        timeout-minutes: 40
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - name: Check the image tag
+              env:
+                  IMAGE_TAG: ${{ inputs.image_tag }}
+              run: |
+                  if ! echo "$IMAGE_TAG" | grep -Eq '^[0-9a-f]{40}$'; then
+                    echo "The image tag must be a full 40-character commit SHA"
+                    exit 1
+                  fi
+
+            - name: Check out the code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Install Helm
+              run: |
+                  curl -fsSL -o /tmp/helm.tar.gz "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz"
+                  echo "$HELM_SHA256  /tmp/helm.tar.gz" | sha256sum --check
+                  tar -xzf /tmp/helm.tar.gz -C /tmp
+                  sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
+                  helm version --short
+
+            - name: Sign in to AWS with the CI role
+              uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+              with:
+                  role-to-assume: ${{ env.CI_ROLE_ARN }}
+                  aws-region: ${{ env.AWS_REGION }}
+
+            - name: Deploy through SSM Run Command
+              env:
+                  IMAGE_TAG: ${{ inputs.image_tag }}
+              run: bash scripts/deploy-prod.sh "$IMAGE_TAG"
