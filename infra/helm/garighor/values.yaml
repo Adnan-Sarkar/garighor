@@ -129,3 +129,46 @@ ingress:
       app: billing-api
     - path: /
       app: web
+
+# Locks between the parts (spec section 4). Every pod refuses incoming connections,
+# except from the parts listed here, and only on the given port.
+# "traefik" is the k3s web entry point in kube-system.
+networkPolicy:
+  rules:
+    - to: users-api
+      port: 3001
+      from: [traefik]
+    - to: spaces-api
+      port: 3002
+      from: [traefik, sessions-api]
+    - to: sessions-api
+      port: 3003
+      from: [traefik]
+    - to: billing-api
+      port: 3004
+      from: [traefik, sessions-api]
+    - to: web
+      port: 8080
+      from: [traefik]
+    - to: postgres
+      port: 5432
+      from: [users-api, spaces-api, sessions-api, billing-api]
+    - to: redis
+      port: 6379
+      from: [billing-api, notifier-worker]
+    - to: mailpit
+      port: 1025
+      from: [notifier-worker]
+
+# Container logs to CloudWatch Logs with Fluent Bit (ADR 0006).
+# Off here because the DEV VM has no AWS role; values-prod.yaml turns it on.
+logs:
+  enabled: false
+  region: ap-south-1
+  # One log group per part, made by Terraform in infra/terraform/storage/logs.tf
+  groupPrefix: /trainee-30243/garighor
+  # AWS for Fluent Bit 3.5.12 (Fluent Bit 5.1.5), pinned by digest
+  image: public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.12@sha256:6771a6d70440558d5f910e67a59e54c6a43a48e525b8bd4296bb334b1b8f6be2
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }
