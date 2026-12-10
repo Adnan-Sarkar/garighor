@@ -22,6 +22,9 @@ pipeline:
       tag: <pod_name>
       # Remembers how far each file was read, so a restart does not send lines twice
       db: /var/fluent-bit/state/tail.db
+      # A file not read before is read from its start, so lines that a pod writes
+      # before Fluent Bit is running (after a deploy or a server start) are not skipped
+      read_from_head: on
       mem_buf_limit: 5MB
       skip_long_lines: on
       refresh_interval: 10
