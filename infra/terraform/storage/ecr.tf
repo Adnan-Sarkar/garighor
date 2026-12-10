@@ -42,3 +42,45 @@ resource "aws_ecr_lifecycle_policy" "this" {
     ]
   })
 }
+
+# The Helm chart is stored in ECR as an OCI artifact, next to the images (ADR 0003).
+# helm push adds the chart name to the path, so the repository name ends in /<chart name>.
+#trivy:ignore:AWS-0033
+resource "aws_ecr_repository" "chart" {
+  name                 = "${local.name_prefix}-ecr-chart/${var.project}"
+  image_tag_mutability = "IMMUTABLE"
+  force_delete         = true
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+
+  encryption_configuration {
+    encryption_type = "KMS"
+  }
+
+  tags = {
+    Name = "${local.name_prefix}-ecr-chart"
+  }
+}
+
+resource "aws_ecr_lifecycle_policy" "chart" {
+  repository = aws_ecr_repository.chart.name
+
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Keep only the most recent chart versions"
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = var.images_to_keep
+        }
+        action = {
+          type = "expire"
+        }
+      }
+    ]
+  })
+}

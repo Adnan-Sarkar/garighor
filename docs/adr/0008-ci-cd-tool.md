@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.2 |
-| Date | 9 December 2026 |
-| Redmine | #659097, #660635, #659151 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: CI role approved and created; actions pinned to commit SHAs |
+| Version | 1.3 |
+| Date | 10 December 2026 |
+| Redmine | #659097, #660635, #659151, #659159 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: CI role approved and created; actions pinned to commit SHAs; 1.3: CI role sends the PROD deploy through SSM Run Command |
 
 ## Context
 
@@ -27,11 +27,11 @@ Use GitHub Actions with OIDC, through the existing identity provider and the tra
 ## Why
 
 - GitHub Actions needs no server and stores no AWS keys, and its use stays within the free minutes for a private repository.
-- Both options give the same stages: tests, lint, Semgrep, gitleaks, Trivy dependency and configuration scans, build, Trivy image scan and SBOM, push to ECR, deploy DEV, approval, deploy PROD with `helm upgrade --atomic`.
+- Both options give the same stages: tests, lint, Semgrep, gitleaks, Trivy dependency and configuration scans, build, Trivy image scan and SBOM, push to ECR, deploy DEV, approval, deploy PROD with `helm upgrade --rollback-on-failure`.
 - Neither option adds cost.
 
 ## Consequences
 
-- The client approved the CI role on 8 December. It is created in Terraform in `infra/terraform/storage/iam-ci.tf` (#659151). Its trust policy accepts only GitHub tokens for the `main` branch of this repository, matched by GitHub's subject with the owner and repository IDs, and it may push only to the project ECR repositories. The SSM Run Command permission is added with the PROD deploy.
+- The client approved the CI role on 8 December. It is created in Terraform in `infra/terraform/storage/iam-ci.tf` (#659151). Its trust policy accepts only GitHub tokens for the `main` branch of this repository, matched by GitHub's subject with the owner and repository IDs, and it may push only to the project ECR repositories. With the PROD deploy (#659159) it also pushes the Helm chart, sends SSM Run Command with the `AWS-RunShellScript` document to the Owner-tagged server only, and reads the command result. The Deploy PROD workflow uses it, and Helm is downloaded and checked against its SHA-256 checksum like Trivy.
 - Every third-party action in the workflows is pinned to a full commit SHA. Trivy is downloaded from its release page and checked against its SHA-256 checksum instead of using the Trivy GitHub Actions, whose version tags were hijacked in March 2026.
 - If the fallback is used, this record is updated with the reason and the date.
