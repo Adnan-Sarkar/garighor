@@ -3,3 +3,7 @@ replicas: 2
 
 postgres:
   storage: 5Gi
+
+# Send the container logs to CloudWatch Logs (only PROD has an AWS role)
+logs:
+  enabled: true

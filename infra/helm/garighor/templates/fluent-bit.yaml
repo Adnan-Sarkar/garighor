@@ -1,0 +1,116 @@
+{{- /*
+Settings for Fluent Bit. One input reads the container log files that k3s writes
+for this namespace; one output per part sends that part's lines to its own
+CloudWatch log group. The pod name becomes the tag, so users-api-* lines go to
+the users-api group, with one log stream per pod.
+*/}}
+{{- define "garighor.fluentBitConfig" -}}
+{{- $parts := concat (keys .Values.apps | sortAlpha) (list "postgres" "redis" "mailpit") -}}
+service:
+  flush: 5
+  log_level: info
+
+pipeline:
+  inputs:
+    - name: tail
+      # One file per container: <pod>_<namespace>_<container>-<id>.log
+      path: /var/log/containers/*_{{ .Release.Namespace }}_*.log
+      exclude_path: /var/log/containers/fluent-bit-*
+      # Standard container log line: time, stream, flag, then the app's own line
+      multiline.parser: cri
+      tag_regex: '(?<pod_name>[^_/]+)_(?<namespace_name>[^_]+)_(?<container_name>.+)-(?<container_id>[a-z0-9]{64})\.log$'
+      tag: <pod_name>
+      # Remembers how far each file was read, so a restart does not send lines twice
+      db: /var/fluent-bit/state/tail.db
+      mem_buf_limit: 5MB
+      skip_long_lines: on
+      refresh_interval: 10
+
+  outputs:
+    {{- range $parts }}
+    - name: cloudwatch_logs
+      match: '{{ . }}-*'
+      region: {{ $.Values.logs.region }}
+      log_group_name: {{ $.Values.logs.groupPrefix }}/{{ . }}
+      log_stream_prefix: pod/
+      # Only the app's own line, without the container wrapper
+      log_key: log
+      # Terraform makes the groups; the server role may not
+      auto_create_group: off
+    {{- end }}
+{{- end }}
+
+{{- if .Values.logs.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "fluent-bit") | nindent 4 }}
+data:
+  fluent-bit.yaml: |
+    {{- include "garighor.fluentBitConfig" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fluent-bit
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "fluent-bit") | nindent 4 }}
+# Host network on purpose: it is the only way to reach the server role's AWS key
+# (see hostNetwork below). Accepted in ADR 0006.
+#trivy:ignore:KSV-0009
+spec:
+  selector:
+    matchLabels:
+      {{- include "garighor.selector" (dict "root" $ "name" "fluent-bit") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "garighor.labels" (dict "root" $ "name" "fluent-bit") | nindent 8 }}
+      annotations:
+        # A new value restarts Fluent Bit when its settings change
+        checksum/config: {{ include "garighor.fluentBitConfig" . | sha256sum }}
+    spec:
+      # The server role's AWS key can only be reached from the server's own network
+      # (metadata hop limit 1 in ec2.tf), so this pod uses the host network.
+      hostNetwork: true
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # The log files belong to root with mode 0640, so Fluent Bit runs as root,
+      # with a read-only file system and no Linux capabilities.
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: fluent-bit
+          image: {{ .Values.logs.image }}
+          command: ["/fluent-bit/bin/fluent-bit", "-c", "/fluent-bit/config/fluent-bit.yaml"]
+          resources:
+            {{- toYaml .Values.logs.resources | nindent 12 }}
+          {{- include "garighor.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: config
+              mountPath: /fluent-bit/config
+              readOnly: true
+            - name: varlog
+              mountPath: /var/log
+              readOnly: true
+            - name: state
+              mountPath: /var/fluent-bit/state
+      volumes:
+        - name: config
+          configMap:
+            name: fluent-bit
+        - name: varlog
+          hostPath:
+            path: /var/log
+        # Survives a pod restart, so the read positions are kept
+        - name: state
+          hostPath:
+            path: /var/lib/garighor-fluent-bit
+            type: DirectoryOrCreate
+{{- end }}

@@ -1,0 +1,52 @@
+{{- /*
+NetworkPolicies (spec section 4). The first policy makes every pod in the namespace
+refuse incoming connections. Each rule in values.yaml then opens one door: only
+the listed parts may connect, and only on the given port.
+k3s enforces these with its built-in network policy controller.
+*/}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "deny-all-ingress") | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+{{- range .Values.networkPolicy.rules }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-to-{{ .to }}
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" (printf "allow-to-%s" .to)) | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "garighor.selector" (dict "root" $ "name" .to) | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        {{- range .from }}
+        {{- if eq . "traefik" }}
+        # Traefik, the k3s web entry point in kube-system
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+        {{- else }}
+        - podSelector:
+            matchLabels:
+              {{- include "garighor.selector" (dict "root" $ "name" .) | nindent 14 }}
+        {{- end }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .port }}
+{{- end }}
