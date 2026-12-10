@@ -1,12 +1,12 @@
 # ADR 0012: Split the Terraform code into bootstrap, storage and platform layers
 
-| Item    | Value                                                                                                                                                     |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2                                                                                                                    |
-| Version | 1.3                                                                                                                                                       |
-| Date    | 10 December 2026                                                                                                                                          |
-| Redmine | #659141, #659151, #659156, #659160                                                                                                                        |
-| Changes | 1.0: first version; 1.1: CI role added to `storage/`; 1.2: Parameter Store parameters added to `storage/`; 1.3: CloudWatch log groups added to `storage/` |
+| Item    | Value                                                                                                                                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2                                                                                                                                                                                                   |
+| Version | 1.4                                                                                                                                                                                                                                      |
+| Date    | 10 December 2026                                                                                                                                                                                                                         |
+| Redmine | #659141, #659151, #659156, #659160, #659161                                                                                                                                                                                              |
+| Changes | 1.0: first version; 1.1: CI role added to `storage/`; 1.2: Parameter Store parameters added to `storage/`; 1.3: CloudWatch log groups added to `storage/`; 1.4: EC2 server and the server start and stop schedules listed in `platform/` |
 
 ## Context
 
@@ -24,11 +24,11 @@ ADR 0002 chose Terraform with state in `trainee-30243-garighor-s3-iac-state`. Th
 
 The AWS resources are split into three layers under `infra/terraform/`, each with its own state key in the state bucket:
 
-| Folder       | Holds                                                                                                                                                                               | State key                     | Lifetime                   |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------- |
-| `bootstrap/` | State bucket `trainee-30243-garighor-s3-iac-state`                                                                                                                                  | `bootstrap/terraform.tfstate` | Whole project              |
-| `storage/`   | Buckets `-s3-backup` and `-s3-data-raw`, ECR repositories `-ecr-<service>`, CI role `-role-ci`, parameters `/trainee-30243/garighor/*`, log groups `/trainee-30243/garighor/<part>` | `storage/terraform.tfstate`   | Whole project              |
-| `platform/`  | VPC, subnet, internet gateway, route table, security group, role-app, instance profile, SNS topic                                                                                   | `platform/terraform.tfstate`  | Can be rebuilt any weekend |
+| Folder       | Holds                                                                                                                                                                                                                   | State key                     | Lifetime                   |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | -------------------------- |
+| `bootstrap/` | State bucket `trainee-30243-garighor-s3-iac-state`                                                                                                                                                                      | `bootstrap/terraform.tfstate` | Whole project              |
+| `storage/`   | Buckets `-s3-backup` and `-s3-data-raw`, ECR repositories `-ecr-<service>`, CI role `-role-ci`, parameters `/trainee-30243/garighor/*`, log groups `/trainee-30243/garighor/<part>`                                     | `storage/terraform.tfstate`   | Whole project              |
+| `platform/`  | VPC, subnet, internet gateway, route table, security group, role-app, instance profile, SNS topic, EC2 server `-ec2-app-01`, scheduler role `-role-scheduler`, schedule group `-schedulegroup-server` and its schedules | `platform/terraform.tfstate`  | Can be rebuilt any weekend |
 
 Each folder has a `versions.tf` (Terraform 1.10 or newer, AWS provider 6.x, lock file committed) and the same `providers.tf` (region ap-south-1 and the four default tags). `storage/` needs Terraform 1.11 or newer and the `random` provider, because its parameters use write-only arguments. State locking uses the S3 lock file (`use_lockfile = true`).
 
@@ -46,4 +46,5 @@ Each folder has a `versions.tf` (Terraform 1.10 or newer, AWS provider 6.x, lock
 - The CI role lives in `storage/` next to the ECR repositories it pushes to, so a weekend rebuild of `platform/` does not break the pipeline.
 - The parameters live in `storage/` as well, so a weekend rebuild of `platform/` keeps the same secrets.
 - The log groups live in `storage/` too, so a weekend rebuild of `platform/` keeps the last 7 days of logs.
+- The server schedules live in `platform/` with the server they start and stop, so a rebuild of `platform/` creates them again for the new instance.
 - The older `infra/terraform/data-test/` folder (#659207) was a one-off pipeline test whose bucket was destroyed. It is not one of the layers and must not be applied again, because its bucket name now belongs to `storage/`.
