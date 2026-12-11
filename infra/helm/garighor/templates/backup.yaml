@@ -1,0 +1,97 @@
+{{- /*
+Hourly database backup (spec section 11). Every hour on the hour, the first
+container saves each database with pg_dump into a temporary folder, and the
+second container copies the files to the backup bucket in S3.
+PROD only: the DEV VM has no AWS role (values-prod.yaml turns it on).
+*/}}
+{{- if .Values.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "backup") | nindent 4 }}
+# Host network on purpose: it is the only way to reach the server role's AWS key
+# (see hostNetwork below). Same reason as Fluent Bit, accepted in ADR 0006.
+#trivy:ignore:KSV-0009
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.siteTimezone }}
+  # Never run two backups at the same time
+  concurrencyPolicy: Forbid
+  # A backup missed while the server was stopped is skipped, not run late
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            {{- include "garighor.labels" (dict "root" $ "name" "backup") | nindent 12 }}
+        spec:
+          {{- include "garighor.podSecurity" (dict "user" 70 "group" 70) | nindent 10 }}
+          # The server role's AWS key can only be reached from the server's own network
+          # (metadata hop limit 1 in ec2.tf), so this pod uses the host network.
+          # ClusterFirstWithHostNet keeps the cluster names such as "postgres" working.
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: {{ .Values.image.pullSecret }}
+          initContainers:
+            # 1. Save each database to /backup/<database>.dump
+            - name: dump
+              image: {{ include "garighor.image" (dict "root" $ "name" "postgres") }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e
+                  for db in {{ join " " .Values.backup.databases }}; do
+                    pg_dump --host postgres --username postgres --format custom --file "/backup/$db.dump" "$db"
+                    echo "saved $db"
+                  done
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.postgres.secret }}
+                      key: POSTGRES_PASSWORD
+              resources:
+                {{- toYaml .Values.backup.resources | nindent 16 }}
+              {{- include "garighor.containerSecurity" . | nindent 14 }}
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            # 2. Copy the files to s3://<bucket>/postgres/<date>/<time>/ (UTC)
+            - name: upload
+              image: {{ .Values.backup.awsCliImage }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e
+                  folder="postgres/$(date -u +%Y-%m-%d/%H%M)"
+                  aws s3 cp /backup/ "s3://{{ .Values.backup.bucket }}/$folder/" --recursive --region {{ .Values.backup.region }}
+                  echo "uploaded to s3://{{ .Values.backup.bucket }}/$folder/"
+              env:
+                # The AWS CLI keeps its small cache files in the home folder
+                - name: HOME
+                  value: /tmp
+              resources:
+                {{- toYaml .Values.backup.resources | nindent 16 }}
+              {{- include "garighor.containerSecurity" . | nindent 14 }}
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+{{- end }}

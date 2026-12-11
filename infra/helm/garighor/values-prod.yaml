@@ -7,3 +7,7 @@ postgres:
 # Send the container logs to CloudWatch Logs (only PROD has an AWS role)
 logs:
   enabled: true
+
+# Back up the databases to S3 every hour (only PROD has an AWS role)
+backup:
+  enabled: true
