@@ -9,6 +9,9 @@ locals {
   # Weekday holidays with no work (project timeline). The start schedule still runs on
   # these days, so a one-time schedule stops the server again at 09:15.
   holidays = toset(["2026-12-16", "2026-12-25"])
+
+  # Tagged schedule group, created by the storage layer (storage/scheduler-group.tf)
+  schedule_group_name = "${local.name_prefix}-schedulegroup-server"
 }
 
 data "aws_iam_policy_document" "scheduler_trust" {
@@ -55,19 +58,9 @@ resource "aws_iam_role_policy" "scheduler" {
   policy = data.aws_iam_policy_document.scheduler.json
 }
 
-# A schedule cannot carry tags, but its group can, so both schedules live in our own
-# tagged group instead of the untagged "default" group.
-resource "aws_scheduler_schedule_group" "server" {
-  name = "${local.name_prefix}-schedulegroup-server"
-
-  tags = {
-    Name = "${local.name_prefix}-schedulegroup-server"
-  }
-}
-
 resource "aws_scheduler_schedule" "start" {
   name                         = "${local.name_prefix}-schedule-start"
-  group_name                   = aws_scheduler_schedule_group.server.name
+  group_name                   = local.schedule_group_name
   description                  = "Start the PROD server at 09:00 on working days"
   schedule_expression          = "cron(0 9 ? * MON-FRI *)"
   schedule_expression_timezone = local.schedule_timezone
@@ -91,7 +84,7 @@ resource "aws_scheduler_schedule" "start" {
 
 resource "aws_scheduler_schedule" "stop" {
   name                         = "${local.name_prefix}-schedule-stop"
-  group_name                   = aws_scheduler_schedule_group.server.name
+  group_name                   = local.schedule_group_name
   description                  = "Stop the PROD server at 19:00 on working days"
   schedule_expression          = "cron(0 19 ? * MON-FRI *)"
   schedule_expression_timezone = local.schedule_timezone
@@ -117,7 +110,7 @@ resource "aws_scheduler_schedule" "holiday_stop" {
   for_each = local.holidays
 
   name                         = "${local.name_prefix}-schedule-holiday-${replace(each.key, "-", "")}"
-  group_name                   = aws_scheduler_schedule_group.server.name
+  group_name                   = local.schedule_group_name
   description                  = "Stop the PROD server again at 09:15 on the ${each.key} holiday"
   schedule_expression          = "at(${each.key}T09:15:00)"
   schedule_expression_timezone = local.schedule_timezone
