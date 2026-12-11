@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.2 |
-| Date | 10 December 2026 |
-| Redmine | #659097, #660635, #659161 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: resource names, the tagged schedule group and the one-time stops on weekday holidays added |
+| Version | 1.3 |
+| Date | 11 December 2026 |
+| Redmine | #659097, #660635, #659161, #659169 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: resource names, the tagged schedule group and the one-time stops on weekday holidays added; 1.3: the schedule group moved to the storage layer |
 
 ## Context
 
@@ -24,7 +24,7 @@ Must-have 9 requires low cost. The AWS guideline requires the server to stop at 
 
 EventBridge Scheduler starts the server at 09:00 and stops it at 19:00 Asia/Dhaka, Monday to Friday. The daily export runs at 18:00, before the stop. k3s, Postgres and every workload start automatically when the server starts.
 
-The schedules call EC2 directly and are created by Terraform in `infra/terraform/platform/scheduler.tf`:
+The schedules call EC2 directly and are created by Terraform in `infra/terraform/platform/scheduler.tf`. Their schedule group is created in `infra/terraform/storage/scheduler-group.tf`, because the trainee access policy does not allow deleting a group, and a rebuild of `platform/` must run without errors (ADR 0012):
 
 | Resource | Name | What it does |
 | -------- | ---- | ------------ |
