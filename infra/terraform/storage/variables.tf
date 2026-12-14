@@ -41,7 +41,13 @@ variable "images_to_keep" {
 }
 
 variable "secrets_version" {
-  description = "Raise by one to generate new values for every secret in Parameter Store"
+  description = "Raise by one to generate new values for PROD secrets in Parameter Store"
+  type        = number
+  default     = 1
+}
+
+variable "dev_secrets_version" {
+  description = "Raise by one to generate new values for DEV secrets in Parameter Store"
   type        = number
   default     = 1
 }

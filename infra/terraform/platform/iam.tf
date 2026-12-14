@@ -4,6 +4,18 @@ locals {
   account_id    = data.aws_caller_identity.current.account_id
   boundary_arn  = "arn:aws:iam::${local.account_id}:policy/BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY"
   backup_bucket = "${local.name_prefix}-s3-backup"
+
+  prod_parameter_names = [
+    "postgres-password",
+    "users-db-password",
+    "spaces-db-password",
+    "sessions-db-password",
+    "billing-db-password",
+    "redis-password",
+    "jwt-secret",
+    "owner-password",
+    "owner-username",
+  ]
 }
 
 data "aws_iam_policy_document" "app_trust" {
@@ -59,15 +71,11 @@ data "aws_iam_policy_document" "app" {
   }
 
   statement {
-    sid = "AppParameters"
-    actions = [
-      "ssm:GetParameter",
-      "ssm:GetParameters",
-      "ssm:GetParametersByPath",
-    ]
+    sid     = "AppParameters"
+    actions = ["ssm:GetParameter"]
     resources = [
-      "arn:aws:ssm:${var.region}:${local.account_id}:parameter/trainee-${var.trainee_id}/${var.project}",
-      "arn:aws:ssm:${var.region}:${local.account_id}:parameter/trainee-${var.trainee_id}/${var.project}/*",
+      for name in local.prod_parameter_names :
+      "arn:aws:ssm:${var.region}:${local.account_id}:parameter/trainee-${var.trainee_id}/${var.project}/${name}"
     ]
   }
 
