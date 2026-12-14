@@ -19,6 +19,11 @@ output "ci_role_arn" {
 }
 
 output "parameter_names" {
-  description = "Names of the GariGhor parameters in Parameter Store"
+  description = "Names of the GariGhor PROD parameters in Parameter Store"
   value       = concat([for parameter in aws_ssm_parameter.secret : parameter.name], [aws_ssm_parameter.owner_username.name])
+}
+
+output "dev_parameter_names" {
+  description = "Names of the GariGhor DEV parameters in Parameter Store"
+  value       = concat([for parameter in aws_ssm_parameter.dev_secret : parameter.name], [aws_ssm_parameter.dev_owner_username.name])
 }
