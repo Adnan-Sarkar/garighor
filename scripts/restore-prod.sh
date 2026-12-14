@@ -35,7 +35,7 @@ echo "2. Sending the restore script through SSM Run Command"
   echo "Comment: GariGhor PROD database restore"
   echo "Parameters:"
   echo "  executionTimeout:"
-  echo "    - \"1800\""
+  echo "    - \"2700\""
   echo "  commands:"
   echo "    - |"
   echo "      mkdir -p /tmp/garighor-restore"
@@ -55,7 +55,7 @@ echo "3. Waiting for the restore to finish"
 
 STATUS="Pending"
 
-for ATTEMPT in $(seq 1 140); do
+for ATTEMPT in $(seq 1 200); do
   sleep 15
 
   STATUS=$(aws ssm get-command-invocation --region "$REGION" \
