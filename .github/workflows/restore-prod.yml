@@ -1,0 +1,92 @@
+name: Restore PROD
+
+on:
+    workflow_dispatch:
+        inputs:
+            image_tag:
+                description: "Full commit SHA of the images to deploy"
+                required: true
+                type: string
+            backup_folder:
+                description: "Backup folder in UTC, e.g. postgres/2026-12-14/0500"
+                required: true
+                type: string
+            confirmation:
+                description: "Type RESTORE-PROD to confirm recovery"
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+concurrency:
+    group: garighor-prod
+    cancel-in-progress: false
+
+env:
+    AWS_REGION: ap-south-1
+    CI_ROLE_ARN: arn:aws:iam::072262450408:role/trainee-30243-garighor-role-ci
+    HELM_VERSION: v4.3.3
+    HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+
+jobs:
+    restore:
+        name: Recover PROD through SSM
+        runs-on: ubuntu-24.04
+        timeout-minutes: 90
+        permissions:
+            contents: read
+            id-token: write # Authenticate to AWS through OIDC
+
+        steps:
+            - name: Check recovery inputs
+              env:
+                  IMAGE_TAG: ${{ inputs.image_tag }}
+                  BACKUP_FOLDER: ${{ inputs.backup_folder }}
+                  CONFIRMATION: ${{ inputs.confirmation }}
+              run: |
+                  if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+                    echo "Invalid image tag"
+                    exit 1
+                  fi
+
+                  if [[ ! "$BACKUP_FOLDER" =~ ^postgres/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}$ ]]; then
+                    echo "Invalid backup folder"
+                    exit 1
+                  fi
+
+                  if [ "$CONFIRMATION" != "RESTORE-PROD" ]; then
+                    echo "Restore confirmation is required"
+                    exit 1
+                  fi
+
+            - name: Check out the code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Install Helm
+              run: |
+                  curl -fsSL -o /tmp/helm.tar.gz "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz"
+                  echo "$HELM_SHA256  /tmp/helm.tar.gz" | sha256sum --check
+                  tar -xzf /tmp/helm.tar.gz -C /tmp
+                  sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
+                  helm version --short
+
+            - name: Sign in to AWS with the CI role
+              uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+              with:
+                  role-to-assume: ${{ env.CI_ROLE_ARN }}
+                  aws-region: ${{ env.AWS_REGION }}
+
+            - name: Prepare the recovery environment
+              id: prepare
+              env:
+                  IMAGE_TAG: ${{ inputs.image_tag }}
+              run: bash scripts/deploy-prod.sh "$IMAGE_TAG" recovery
+
+            - name: Restore databases and start applications
+              env:
+                  BACKUP_FOLDER: ${{ inputs.backup_folder }}
+                  INSTANCE_ID: ${{ steps.prepare.outputs.instance_id }}
+              run: bash scripts/restore-prod.sh "$BACKUP_FOLDER" "$INSTANCE_ID"
