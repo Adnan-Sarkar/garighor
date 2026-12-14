@@ -10,7 +10,7 @@ REGION="ap-south-1"
 NAMESPACE="garighor"
 
 DATABASES="users_db spaces_db sessions_db billing_db"
-SERVICES="web users-api spaces-api sessions-api billing-api notifier-worker"
+SERVICES="users-api spaces-api billing-api sessions-api notifier-worker web"
 
 RECOVERY_MARKER="/var/lib/garighor-recovery-pending"
 CHART_DIR="/tmp/garighor-deploy/chart/garighor"
@@ -87,7 +87,27 @@ echo "   Redis: empty"
 WORK_DIR=$(mktemp -d)
 chmod 700 "$WORK_DIR"
 
-trap 'rm -rf "$WORK_DIR"' EXIT
+STARTUP_STARTED=false
+
+cleanup() {
+  RESULT=$?
+  trap - EXIT
+
+  if [ "$RESULT" -ne 0 ] && [ "$STARTUP_STARTED" = true ]; then
+    echo "Recovery failed. Stopping applications and disabling backups."
+
+    kubectl delete cronjob backup -n "$NAMESPACE" \
+      --ignore-not-found || echo "Warning: backup cleanup failed."
+
+    kubectl scale deployment $SERVICES \
+      --replicas=0 -n "$NAMESPACE" || echo "Warning: application cleanup failed."
+  fi
+
+  rm -rf "$WORK_DIR"
+  exit "$RESULT"
+}
+
+trap cleanup EXIT
 
 echo "4. Downloading and validating backups"
 echo "   Backup folder: $BACKUP_FOLDER"
@@ -139,7 +159,52 @@ END_TIME=$(date +%s)
 
 echo "   Database restore and verification: $((END_TIME - START_TIME)) seconds"
 
-echo "7. Starting application services and enabling backups"
+echo "7. Starting application services sequentially"
+
+STARTUP_STARTED=true
+START_TIME=$(date +%s)
+
+for REPLICAS in 1 2; do
+  for SERVICE in $SERVICES; do
+    echo "   Scaling $SERVICE to $REPLICAS replica(s)"
+
+    kubectl scale deployment "$SERVICE" \
+      --replicas="$REPLICAS" -n "$NAMESPACE"
+
+    kubectl rollout status deployment/"$SERVICE" \
+      -n "$NAMESPACE" --timeout=120s
+  done
+done
+
+END_TIME=$(date +%s)
+
+echo "   Sequential startup: $((END_TIME - START_TIME)) seconds"
+
+echo "Checking all application services before enabling backups"
+
+for SERVICE in $SERVICES; do
+  READY=$(kubectl get deployment "$SERVICE" -n "$NAMESPACE" \
+    -o jsonpath='{.status.readyReplicas}')
+
+  if [ "$READY" != "2" ]; then
+    echo "Recovery failed: $SERVICE does not have two ready replicas."
+    exit 1
+  fi
+done
+
+for SERVICE in postgres redis mailpit; do
+  READY=$(kubectl get statefulset "$SERVICE" -n "$NAMESPACE" \
+    -o jsonpath='{.status.readyReplicas}')
+
+  if [ "$READY" != "1" ]; then
+    echo "Recovery failed: $SERVICE is not ready."
+    exit 1
+  fi
+done
+
+echo "PASS: All application and database services are ready"
+
+echo "8. Applying normal PROD configuration and enabling backups"
 
 IMAGE=$(kubectl get statefulset postgres -n "$NAMESPACE" \
   -o jsonpath='{.spec.template.spec.containers[0].image}')
@@ -154,8 +219,9 @@ helm upgrade garighor "$CHART_DIR" \
   --wait \
   --timeout 15m
 
-echo "8. Recovery result"
+echo "9. Recovery result"
 
+kubectl get deployments,statefulsets -n "$NAMESPACE"
 kubectl get pods -n "$NAMESPACE"
 kubectl get cronjob backup -n "$NAMESPACE"
 
