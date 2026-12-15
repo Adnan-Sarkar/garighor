@@ -186,6 +186,14 @@ spec:
           ports:
             - name: http
               containerPort: 9090
+          # Startup: after a restart Prometheus reloads its saved data before it answers,
+          # so allow up to 5 minutes before the other probes start
+          startupProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
           livenessProbe:
             httpGet:
               path: /-/healthy
@@ -359,6 +367,9 @@ metadata:
     {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 4 }}
 spec:
   replicas: 1
+  # The Grafana image is large; its first download on a new machine can take
+  # longer than the default 10 minutes, so allow 15 like the Helm timeout
+  progressDeadlineSeconds: 900
   strategy:
     type: Recreate
   selector:
@@ -403,6 +414,14 @@ spec:
           ports:
             - name: http
               containerPort: 3000
+          # Startup: the first start prepares Grafana's database, which takes a while on one CPU,
+          # so allow up to 5 minutes before the other probes start
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
           livenessProbe:
             httpGet:
               path: /api/health
