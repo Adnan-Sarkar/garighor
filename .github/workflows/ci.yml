@@ -303,6 +303,8 @@ jobs:
             context: infra/redis
           - name: mailpit
             context: infra/mailpit
+          - name: grafana
+            context: infra/grafana
     env:
       NAME: ${{ matrix.name }}
       CONTEXT: ${{ matrix.context }}
@@ -333,7 +335,7 @@ jobs:
           role-to-assume: ${{ env.CI_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # Every part gets the commit SHA as its tag, so a release is one tag for all nine images
+      # Every part gets the commit SHA as its tag, so a release is one tag for all ten images
       - name: Choose build, reuse or nothing
         id: ecr
         env:

@@ -1,12 +1,12 @@
 # ADR 0015: Store container images in Amazon ECR
 
-| Item    | Value                                                                                                                                    |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2                                                                                                   |
-| Version | 1.2                                                                                                                                      |
-| Date    | 10 December 2026                                                                                                                         |
-| Redmine | #659141, #661554, #659159                                                                                                                |
-| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016); 1.2: repository for the Helm chart |
+| Item    | Value                                                                                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2                                                                                                                                                   |
+| Version | 1.3                                                                                                                                                                                      |
+| Date    | 15 December 2026                                                                                                                                                                         |
+| Redmine | #659141, #661554, #659159, #659214                                                                                                                                                       |
+| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016); 1.2: repository for the Helm chart; 1.3: repository for the hardened Grafana image |
 
 ## Context
 
@@ -22,15 +22,15 @@ Must-have 4 requires a tested and security-checked path to PROD with rollback, a
 
 ## Decision
 
-| Setting      | Value                                                                                                                                                                                                                                                                            |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker, web, postgres, redis and mailpit; plus `trainee-30243-garighor-ecr-chart/garighor` for the Helm chart as an OCI artifact (ADR 0003) |
-| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                                                                                                                                                         |
-| Tags         | Immutable: a pushed tag can never point to another image                                                                                                                                                                                                                         |
-| Scanning     | Scan on push                                                                                                                                                                                                                                                                     |
-| Encryption   | KMS with the AWS-managed key                                                                                                                                                                                                                                                     |
-| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                                                                                                                                                    |
-| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                                                                                                                                                  |
+| Setting      | Value                                                                                                                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repositories | One private repository per image, `trainee-30243-garighor-ecr-<service>`: users-api, spaces-api, sessions-api, billing-api, notifier-worker, web, postgres, redis, mailpit and grafana; plus `trainee-30243-garighor-ecr-chart/garighor` for the Helm chart as an OCI artifact (ADR 0003) |
+| Built by     | The storage layer (`infra/terraform/storage/`, ADR 0012)                                                                                                                                                                                                                                  |
+| Tags         | Immutable: a pushed tag can never point to another image                                                                                                                                                                                                                                  |
+| Scanning     | Scan on push                                                                                                                                                                                                                                                                              |
+| Encryption   | KMS with the AWS-managed key                                                                                                                                                                                                                                                              |
+| Lifecycle    | Keeps the 10 newest images in each repository                                                                                                                                                                                                                                             |
+| Destroy      | `force_delete`, so the handover destroy also removes the images                                                                                                                                                                                                                           |
 
 ## Why
 

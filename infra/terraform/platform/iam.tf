@@ -15,6 +15,7 @@ locals {
     "jwt-secret",
     "owner-password",
     "owner-username",
+    "grafana-admin-password",
   ]
 }
 
@@ -105,6 +106,13 @@ data "aws_iam_policy_document" "app" {
       "logs:PutLogEvents",
     ]
     resources = ["arn:aws:logs:${var.region}:${local.account_id}:log-group:/trainee-${var.trainee_id}/${var.project}/*"]
+  }
+
+  # Alertmanager on the server sends alerts to the alerts topic (ADR 0006)
+  statement {
+    sid       = "AlertsPublish"
+    actions   = ["sns:Publish"]
+    resources = [aws_sns_topic.alerts.arn]
   }
 }
 

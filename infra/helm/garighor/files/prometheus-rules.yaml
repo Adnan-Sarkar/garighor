@@ -1,0 +1,13 @@
+# Alert rules for Prometheus (ADR 0006). Alertmanager sends firing alerts to SNS on PROD.
+groups:
+  - name: garighor-targets
+    rules:
+      # A part Prometheus scrapes has stopped answering
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} target {{ $labels.instance }} is down"
+          description: "Prometheus could not scrape {{ $labels.instance }} ({{ $labels.pod }}) for 2 minutes."
