@@ -11,7 +11,7 @@ locals {
 # Encrypted with the CloudWatch Logs service key: the trainee boundary allows
 # no KMS actions, so a customer managed key cannot be used.
 #trivy:ignore:AWS-0017
-resource "aws_cloudwatch_log_group" "this" {
+resource "aws_cloudwatch_log_group" "this" { # nosemgrep: terraform.aws.security.aws-cloudwatch-log-group-unencrypted.aws-cloudwatch-log-group-unencrypted
   for_each = var.services
 
   name              = "/trainee-${var.trainee_id}/${var.project}/${each.key}"

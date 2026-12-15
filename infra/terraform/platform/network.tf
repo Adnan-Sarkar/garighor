@@ -30,7 +30,7 @@ resource "aws_internet_gateway" "main" {
 
 # Public IP at each start is required: no NAT gateway and no Elastic IP (AWS guideline)
 #trivy:ignore:AWS-0164
-resource "aws_subnet" "public_a" {
+resource "aws_subnet" "public_a" { # nosemgrep: terraform.aws.security.aws-subnet-has-public-ip-address.aws-subnet-has-public-ip-address
   vpc_id                  = aws_vpc.main.id
   cidr_block              = var.public_subnet_cidr
   availability_zone       = var.availability_zone
