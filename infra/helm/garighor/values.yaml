@@ -236,5 +236,5 @@ monitoring:
     # Empty: reached with kubectl port-forward. values-prod.yaml sets a NodePort for SSM port forwarding.
     nodePort: ""
     resources:
-      requests: { cpu: 25m, memory: 128Mi }
-      limits: { cpu: 500m, memory: 256Mi }
+      requests: { cpu: 25m, memory: 256Mi }
+      limits: { cpu: 500m, memory: 512Mi }
