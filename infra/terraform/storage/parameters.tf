@@ -15,6 +15,7 @@ locals {
     "redis-password",
     "jwt-secret",
     "owner-password",
+    "grafana-admin-password",
   ])
 }
 

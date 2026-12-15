@@ -93,6 +93,7 @@ if [ "$MODE" = "recovery" ]; then
     --set image.tag="$IMAGE_TAG" \
     --set replicas=0 \
     --set backup.enabled=false \
+    --set monitoring.enabled=false \
     --rollback-on-failure \
     --wait \
     --timeout 15m

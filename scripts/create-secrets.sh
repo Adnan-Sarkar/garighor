@@ -37,6 +37,7 @@ REDIS_PASSWORD=$(read_parameter redis-password)
 JWT_SECRET=$(read_parameter jwt-secret)
 OWNER_USERNAME=$(read_parameter owner-username)
 OWNER_PASSWORD=$(read_parameter owner-password)
+GRAFANA_ADMIN_PASSWORD=$(read_parameter grafana-admin-password)
 
 echo "2. Checking the Kubernetes namespace"
 
@@ -46,7 +47,7 @@ fi
 
 echo "3. Removing old Secrets"
 
-kubectl delete secret postgres redis users-api spaces-api sessions-api billing-api notifier-worker \
+kubectl delete secret postgres redis users-api spaces-api sessions-api billing-api notifier-worker grafana \
   --namespace "$NAMESPACE" \
   --ignore-not-found
 
@@ -84,4 +85,7 @@ kubectl create secret generic billing-api --namespace "$NAMESPACE" \
 kubectl create secret generic notifier-worker --namespace "$NAMESPACE" \
   --from-literal=REDIS_PASSWORD="$REDIS_PASSWORD"
 
-echo "Done: 7 Secrets are ready in namespace $NAMESPACE"
+kubectl create secret generic grafana --namespace "$NAMESPACE" \
+  --from-literal=GF_SECURITY_ADMIN_PASSWORD="$GRAFANA_ADMIN_PASSWORD"
+
+echo "Done: 8 Secrets are ready in namespace $NAMESPACE"

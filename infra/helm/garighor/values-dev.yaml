@@ -3,3 +3,8 @@ replicas: 1
 
 postgres:
   storage: 1Gi
+
+monitoring:
+  environment: dev
+  prometheus:
+    storage: 1Gi

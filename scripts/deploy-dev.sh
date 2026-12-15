@@ -16,7 +16,7 @@ fi
 
 echo "1. Checking that every image with tag $IMAGE_TAG is in ECR"
 
-for PART in users-api spaces-api sessions-api billing-api notifier-worker web postgres redis mailpit; do
+for PART in users-api spaces-api sessions-api billing-api notifier-worker web postgres redis mailpit grafana; do
   aws ecr describe-images --region ap-south-1 \
     --repository-name "trainee-30243-garighor-ecr-$PART" \
     --image-ids imageTag="$IMAGE_TAG" > /dev/null

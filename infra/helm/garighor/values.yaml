@@ -79,6 +79,8 @@ apps:
   web:
     port: 8080
     user: 101
+    # nginx has no /metrics page, so Prometheus does not scrape it
+    metrics: false
     # nginx has no /health or /ready, so both probes ask for the start page
     livenessPath: /
     readinessPath: /
@@ -137,16 +139,16 @@ networkPolicy:
   rules:
     - to: users-api
       port: 3001
-      from: [traefik]
+      from: [traefik, prometheus]
     - to: spaces-api
       port: 3002
-      from: [traefik, sessions-api]
+      from: [traefik, sessions-api, prometheus]
     - to: sessions-api
       port: 3003
-      from: [traefik]
+      from: [traefik, prometheus]
     - to: billing-api
       port: 3004
-      from: [traefik, sessions-api]
+      from: [traefik, sessions-api, prometheus]
     - to: web
       port: 8080
       from: [traefik]
@@ -159,6 +161,19 @@ networkPolicy:
     - to: mailpit
       port: 1025
       from: [notifier-worker]
+    # notifier-worker has no web API; port 3005 is only its health and metrics page
+    - to: notifier-worker
+      port: 3005
+      from: [prometheus]
+    - to: prometheus
+      port: 9090
+      from: [grafana]
+    - to: alertmanager
+      port: 9093
+      from: [prometheus]
+    - to: grafana
+      port: 3000
+      from: [prometheus]
 
 # Container logs to CloudWatch Logs with Fluent Bit (ADR 0006).
 # Off here because the DEV VM has no AWS role; values-prod.yaml turns it on.
@@ -187,3 +202,39 @@ backup:
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 500m, memory: 256Mi }
+
+# Metrics and alerts (ADR 0006). Prometheus and Alertmanager use their official images,
+# pinned by digest; Grafana is our own image (infra/grafana, ADR 0016) from ECR.
+monitoring:
+  enabled: true
+  # Shown on every alert, set in values-dev.yaml and values-prod.yaml
+  environment: dev
+  scrapeInterval: 30s
+
+  prometheus:
+    image: docker.io/prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    # Metrics are kept 7 days or 1.5 GB, whichever comes first
+    retention: 7d
+    retentionSize: 1500MB
+    storage: 2Gi
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+
+  alertmanager:
+    image: docker.io/prom/alertmanager:v0.35.1@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36
+    # Empty: alerts stay in Alertmanager (DEV has no AWS role). values-prod.yaml sets the topic.
+    snsTopicArn: ""
+    region: ap-south-1
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { cpu: 100m, memory: 64Mi }
+
+  grafana:
+    # Secret with GF_SECURITY_ADMIN_PASSWORD, made by scripts/create-secrets.sh
+    secret: grafana
+    # Empty: reached with kubectl port-forward. values-prod.yaml sets a NodePort for SSM port forwarding.
+    nodePort: ""
+    resources:
+      requests: { cpu: 25m, memory: 128Mi }
+      limits: { cpu: 250m, memory: 256Mi }

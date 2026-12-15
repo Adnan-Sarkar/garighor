@@ -1,12 +1,12 @@
 # ADR 0011: Scan code, dependencies, configuration and images in the pipeline
 
-| Item    | Value                                                                                                                                                                                                    |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 1                                                                                                                                                                   |
-| Version | 1.2                                                                                                                                                                                                      |
-| Date    | 15 December 2026                                                                                                                                                                                         |
-| Redmine | #659097, #660635, #659210                                                                                                                                                                                |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: tool versions, the Semgrep ruleset and the accepted Semgrep exceptions recorded; the Helm chart is rendered for the configuration scan |
+| Item    | Value                                                                                                                                                                                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 1                                                                                                                                                                                                                          |
+| Version | 1.3                                                                                                                                                                                                                                                             |
+| Date    | 15 December 2026                                                                                                                                                                                                                                                |
+| Redmine | #659097, #660635, #659210, #659214                                                                                                                                                                                                                              |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: tool versions, the Semgrep ruleset and the accepted Semgrep exceptions recorded; the Helm chart is rendered for the configuration scan; 1.3: accepted Trivy finding in the Alertmanager image |
 
 ## Context
 
@@ -53,5 +53,11 @@ A blocking finding, a found secret, or a fixable HIGH or CRITICAL vulnerability 
 | `aws-subnet-has-public-ip-address`     | `platform/network.tf`, `nosemgrep` comment   | The server needs a public IP at each start: no NAT gateway or Elastic IP (AWS guideline, ADR 0013, Trivy AWS-0164)                                     |
 | `aws-cloudwatch-log-group-unencrypted` | `storage/logs.tf`, `nosemgrep` comment       | Encrypted with the CloudWatch Logs service key; the trainee boundary allows no KMS actions (Trivy AWS-0017)                                            |
 | `express-check-csurf-middleware-usage` | `.github/workflows/ci.yml`, `--exclude-rule` | The APIs take a bearer token in the Authorization header and set no cookies, so CSRF does not apply; the application code is frozen after Checkpoint 1 |
+
+- Accepted Trivy image findings (upstream images that run unchanged in the cluster):
+
+| Image                       | Finding                                                           | Reason                                                                                                                                                                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prom/alertmanager:v0.35.1` | CVE-2026-78661, HIGH, `golang.org/x/net` 0.61.0 (fixed in 0.62.0) | Newest release; the affected HTML parser is used only by the Telegram notifier, which GariGhor does not configure (alerts go to SNS), and port 9093 is closed to the internet. The fix is already on Alertmanager's main branch; update when the next release ships (ADR 0006) |
 
 - WBS 3.1.1 includes Semgrep; about one extra hour is expected, updated in Redmine if the estimate changes.

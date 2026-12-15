@@ -11,3 +11,12 @@ logs:
 # Back up the databases to S3 every hour (only PROD has an AWS role)
 backup:
   enabled: true
+
+# Alerts go to the SNS topic, which emails the subscriber (only PROD has an AWS role).
+# Grafana gets port 30300 on the server, opened only through SSM port forwarding.
+monitoring:
+  environment: prod
+  alertmanager:
+    snsTopicArn: arn:aws:sns:ap-south-1:072262450408:trainee-30243-garighor-sns-alerts
+  grafana:
+    nodePort: 30300

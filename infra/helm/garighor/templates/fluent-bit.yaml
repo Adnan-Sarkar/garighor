@@ -6,6 +6,9 @@ the users-api group, with one log stream per pod.
 */}}
 {{- define "garighor.fluentBitConfig" -}}
 {{- $parts := concat (keys .Values.apps | sortAlpha) (list "postgres" "redis" "mailpit") -}}
+{{- if .Values.monitoring.enabled }}
+{{- $parts = concat $parts (list "prometheus" "alertmanager" "grafana") -}}
+{{- end }}
 service:
   flush: 5
   log_level: info

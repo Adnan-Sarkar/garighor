@@ -1,0 +1,461 @@
+{{- /*
+Monitoring (ADR 0006): Prometheus collects the metrics of every part, Alertmanager
+sends alerts to the SNS topic (email), and Grafana shows the metrics.
+Alert rules are kept in files/prometheus-rules.yaml.
+*/}}
+{{- /*
+App parts that serve /metrics, joined for a Prometheus regex, for example users-api|spaces-api.
+web (nginx) has no /metrics and is marked with metrics: false in values.yaml.
+*/}}
+{{- define "garighor.metricsApps" -}}
+{{- $names := list -}}
+{{- range $name, $app := .Values.apps -}}
+{{- if or (not (hasKey $app "metrics")) $app.metrics -}}
+{{- $names = append $names $name -}}
+{{- end -}}
+{{- end -}}
+{{- join "|" $names -}}
+{{- end }}
+
+{{- /* Prometheus settings: what to scrape and where to send alerts */}}
+{{- define "garighor.prometheusConfig" -}}
+{{- $mon := .Values.monitoring -}}
+global:
+  scrape_interval: {{ $mon.scrapeInterval }}
+  evaluation_interval: {{ $mon.scrapeInterval }}
+  external_labels:
+    environment: {{ $mon.environment }}
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+rule_files:
+  - /etc/prometheus/rules.yaml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
+  - job_name: grafana
+    static_configs:
+      - targets: ["grafana:3000"]
+
+  # Every running pod of the app parts that have /metrics, one target per pod
+  - job_name: apps
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [{{ .Release.Namespace }}]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        regex: {{ include "garighor.metricsApps" . }}
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_container_port_name]
+        regex: http
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_phase]
+        regex: Running
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+        target_label: app
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+{{- end }}
+
+{{- /* Alertmanager settings: PROD sends to SNS, DEV keeps alerts inside */}}
+{{- define "garighor.alertmanagerConfig" -}}
+{{- $mon := .Values.monitoring -}}
+route:
+  receiver: {{ if $mon.alertmanager.snsTopicArn }}sns-email{{ else }}none{{ end }}
+  group_by: [alertname, app]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  {{- if $mon.alertmanager.snsTopicArn }}
+  # SNS emails every subscriber of the alerts topic
+  - name: sns-email
+    sns_configs:
+      - topic_arn: {{ $mon.alertmanager.snsTopicArn }}
+        sigv4:
+          region: {{ $mon.alertmanager.region }}
+        send_resolved: true
+  {{- else }}
+  # No AWS role here (DEV): alerts are kept in Alertmanager and not sent
+  - name: none
+  {{- end }}
+{{- end }}
+
+{{- if .Values.monitoring.enabled }}
+{{- $mon := .Values.monitoring }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 4 }}
+---
+# Prometheus may only read the list of pods in this namespace, to find what to scrape
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: prometheus
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: prometheus
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 4 }}
+data:
+  prometheus.yml: |
+    {{- include "garighor.prometheusConfig" . | nindent 4 }}
+  rules.yaml: |
+    {{- .Files.Get "files/prometheus-rules.yaml" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: prometheus
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 4 }}
+spec:
+  serviceName: prometheus
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "garighor.selector" (dict "root" $ "name" "prometheus") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 8 }}
+      annotations:
+        # A new value restarts Prometheus when its settings or rules change
+        checksum/config: {{ printf "%s%s" (include "garighor.prometheusConfig" .) (.Files.Get "files/prometheus-rules.yaml") | sha256sum }}
+    spec:
+      # Prometheus is the only pod that gets a Kubernetes API token, to read the pod list (Role above)
+      serviceAccountName: prometheus
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prometheus
+          image: {{ $mon.prometheus.image }}
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time={{ $mon.prometheus.retention }}
+            - --storage.tsdb.retention.size={{ $mon.prometheus.retentionSize }}
+          ports:
+            - name: http
+              containerPort: 9090
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml $mon.prometheus.resources | nindent 12 }}
+          {{- include "garighor.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+              readOnly: true
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ $mon.prometheus.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 4 }}
+spec:
+  selector:
+    {{- include "garighor.selector" (dict "root" $ "name" "prometheus") | nindent 4 }}
+  ports:
+    - name: http
+      port: 9090
+      targetPort: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "alertmanager") | nindent 4 }}
+data:
+  alertmanager.yml: |
+    {{- include "garighor.alertmanagerConfig" . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "alertmanager") | nindent 4 }}
+{{- if $mon.alertmanager.snsTopicArn }}
+# Host network on PROD on purpose: it is the only way to reach the server role's AWS key
+# for SNS (see hostNetwork below). Accepted in ADR 0006.
+#trivy:ignore:KSV-0009
+{{- end }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "garighor.selector" (dict "root" $ "name" "alertmanager") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "garighor.labels" (dict "root" $ "name" "alertmanager") | nindent 8 }}
+      annotations:
+        # A new value restarts Alertmanager when its settings change
+        checksum/config: {{ include "garighor.alertmanagerConfig" . | sha256sum }}
+    spec:
+      {{- include "garighor.podSecurity" (dict "user" 65534 "group" 65534) | nindent 6 }}
+      {{- if $mon.alertmanager.snsTopicArn }}
+      # The server role's AWS key can only be reached from the server's own network
+      # (metadata hop limit 1 in ec2.tf), so on PROD this pod uses the host network.
+      # Port 9093 stays closed from outside: the security group allows only 80 and 443.
+      hostNetwork: true
+      {{- end }}
+      containers:
+        - name: alertmanager
+          image: {{ $mon.alertmanager.image }}
+          args:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/alertmanager
+            - --web.listen-address=:9093
+            # One Alertmanager only, so the cluster port 9094 is turned off
+            - --cluster.listen-address=
+          ports:
+            - name: http
+              containerPort: 9093
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml $mon.alertmanager.resources | nindent 12 }}
+          {{- include "garighor.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+              readOnly: true
+            - name: data
+              mountPath: /alertmanager
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "alertmanager") | nindent 4 }}
+spec:
+  selector:
+    {{- include "garighor.selector" (dict "root" $ "name" "alertmanager") | nindent 4 }}
+  ports:
+    - name: http
+      port: 9093
+      targetPort: http
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 4 }}
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+        editable: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "garighor.selector" (dict "root" $ "name" "grafana") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 8 }}
+    spec:
+      {{- include "garighor.podSecurity" (dict "user" 472 "group" 472) | nindent 6 }}
+      imagePullSecrets:
+        - name: {{ .Values.image.pullSecret }}
+      containers:
+        - name: grafana
+          image: {{ include "garighor.image" (dict "root" $ "name" "grafana") }}
+          envFrom:
+            # GF_SECURITY_ADMIN_PASSWORD, made by scripts/create-secrets.sh
+            - secretRef:
+                name: {{ $mon.grafana.secret }}
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: admin
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES
+              value: "false"
+            - name: GF_PLUGINS_PREINSTALL_DISABLED
+              value: "true"
+            - name: GF_LOG_MODE
+              value: console
+            - name: GF_PATHS_DATA
+              value: /var/lib/grafana
+            - name: GF_PATHS_PROVISIONING
+              value: /etc/grafana/provisioning
+          ports:
+            - name: http
+              containerPort: 3000
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml $mon.grafana.resources | nindent 12 }}
+          {{- include "garighor.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/grafana
+            - name: tmp
+              mountPath: /tmp
+      # Grafana keeps nothing that matters: the admin password comes from the Secret
+      # and the data source from the ConfigMap, so an empty volume is enough
+      volumes:
+        - name: datasources
+          configMap:
+            name: grafana
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 4 }}
+spec:
+  {{- if $mon.grafana.nodePort }}
+  # PROD: opened only through SSM port forwarding; the security group keeps this port closed
+  type: NodePort
+  {{- end }}
+  selector:
+    {{- include "garighor.selector" (dict "root" $ "name" "grafana") | nindent 4 }}
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      {{- with $mon.grafana.nodePort }}
+      nodePort: {{ . }}
+      {{- end }}
+{{- end }}

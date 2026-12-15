@@ -1,12 +1,12 @@
-# ADR 0016: Harden the Postgres, Redis and Mailpit images on top of the official images
+# ADR 0016: Harden the Postgres, Redis, Mailpit and Grafana images on top of the official images
 
-| Item    | Value                                  |
-| ------- | -------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2 |
-| Version | 1.0                                    |
-| Date    | 9 December 2026                        |
-| Redmine | #661554                                |
-| Changes | 1.0: first version                     |
+| Item    | Value                                                    |
+| ------- | -------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2                   |
+| Version | 1.1                                                      |
+| Date    | 15 December 2026                                         |
+| Redmine | #661554, #659214                                         |
+| Changes | 1.0: first version; 1.1: Grafana image added (WBS 3.2.1) |
 
 ## Context
 
@@ -18,6 +18,8 @@ ADR 0011 fails a run on any fixable HIGH or CRITICAL vulnerability, and spec §1
 | `postgres:19.0-alpine3.25` | 26       | The same `gosu`                                                                          |
 | `redis:8.10.5-alpine3.23`  | 3        | Alpine packages                                                                          |
 | `axllent/mailpit:v1.34.1`  | 7        | Alpine packages; the Mailpit program itself is clean                                     |
+
+On 15 December 2026 (#659214) the same scan found 9 in `grafana/grafana:13.4.0`, the newest release: 7 in Alpine packages (busybox, openssl) and 2 in the bundled Tempo data source plugin, which GariGhor does not use. The Prometheus image is clean. Alertmanager is not part of this decision (see ADR 0006).
 
 Redis 8.10.5 and Mailpit v1.34.1 are the newest releases, and Postgres 18.7 is the newest release of Postgres 18. The official Mailpit image runs as root, and in Compose Redis also ran as root, because its command starts with `sh` and the image's start script only switches users for `redis-server`.
 
@@ -34,15 +36,15 @@ Redis 8.10.5 and Mailpit v1.34.1 are the newest releases, and Postgres 18.7 is t
 
 ## Decision
 
-| Setting      | Value                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| Files        | `infra/postgres/Dockerfile`, `infra/redis/Dockerfile`, `infra/mailpit/Dockerfile`              |
-| Base         | The official image, pinned by tag and digest                                                   |
-| Fixes        | `apk upgrade`; `gosu` removed from the Postgres image                                          |
-| User         | Numeric non-root user: Postgres 70:70, Redis 999:1000, Mailpit 65534:65534 (`nobody`)          |
-| Health check | `pg_isready`, `redis-cli ping` and `mailpit readyz`                                            |
-| Registry     | `trainee-30243-garighor-ecr-postgres`, `-redis` and `-mailpit` in the storage layer (ADR 0015) |
-| Local use    | `compose.yaml` builds them as `garighor/<name>:local`                                          |
+| Setting      | Value                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| Files        | `infra/postgres/Dockerfile`, `infra/redis/Dockerfile`, `infra/mailpit/Dockerfile`, `infra/grafana/Dockerfile`   |
+| Base         | The official image, pinned by tag and digest                                                                    |
+| Fixes        | `apk upgrade`; `gosu` removed from the Postgres image; the unused Tempo plugin removed from the Grafana image   |
+| User         | Numeric non-root user: Postgres 70:70, Redis 999:1000, Mailpit 65534:65534 (`nobody`), Grafana 472:472          |
+| Health check | `pg_isready`, `redis-cli ping`, `mailpit readyz` and Grafana `/api/health`                                      |
+| Registry     | `trainee-30243-garighor-ecr-postgres`, `-redis`, `-mailpit` and `-grafana` in the storage layer (ADR 0015)      |
+| Local use    | `compose.yaml` builds the three data store images as `garighor/<name>:local`; Grafana runs only in the clusters |
 
 ## Why
 
