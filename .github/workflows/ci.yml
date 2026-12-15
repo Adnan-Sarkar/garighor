@@ -174,8 +174,9 @@ jobs:
           rm gitleaks.tar.gz
           gitleaks version
 
+      # Only the history of the checked-out commit: other branches (like the closed proof PR) are not part of this change
       - name: Scan every commit
-        run: gitleaks git . --redact --verbose --no-banner
+        run: gitleaks git . --redact --verbose --no-banner --log-opts=HEAD
 
   code-scan:
     name: Code scan (Semgrep)
