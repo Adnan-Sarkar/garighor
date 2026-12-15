@@ -422,13 +422,15 @@ spec:
               port: http
             periodSeconds: 5
             failureThreshold: 60
+          # /healthz only checks that the web server answers. /api/health also checks the
+          # database and can be slow while pages load, which restarted Grafana on PROD.
           livenessProbe:
             httpGet:
-              path: /api/health
+              path: /healthz
               port: http
             periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            timeoutSeconds: 30
+            failureThreshold: 10
           readinessProbe:
             httpGet:
               path: /api/health
