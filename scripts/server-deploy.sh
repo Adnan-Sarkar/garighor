@@ -111,6 +111,11 @@ echo "7. Result"
 helm history garighor --namespace garighor --max 3
 kubectl get pods --namespace garighor
 
+echo "8. Image digests running in PROD"
+
+kubectl get pods --namespace garighor \
+  --output "custom-columns=POD:.metadata.name,IMAGE:.status.containerStatuses[0].imageID"
+
 if [ "$MODE" = "recovery" ]; then
   echo "Recovery environment ready. Applications and backups are disabled."
 fi

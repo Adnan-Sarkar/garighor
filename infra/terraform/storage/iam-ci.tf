@@ -51,13 +51,15 @@ data "aws_iam_policy_document" "ci" {
     resources = ["*"]
   }
 
+  # Push from GitHub-hosted runners; pull from the DEV VM runner (GetDownloadUrlForLayer)
   statement {
-    sid = "EcrPush"
+    sid = "EcrPushPull"
     actions = [
       "ecr:BatchCheckLayerAvailability",
       "ecr:BatchGetImage",
       "ecr:CompleteLayerUpload",
       "ecr:DescribeImages",
+      "ecr:GetDownloadUrlForLayer",
       "ecr:InitiateLayerUpload",
       "ecr:PutImage",
       "ecr:UploadLayerPart",
@@ -66,6 +68,13 @@ data "aws_iam_policy_document" "ci" {
       [for repo in aws_ecr_repository.this : repo.arn],
       [aws_ecr_repository.chart.arn]
     )
+  }
+
+  # DEV deploy from the runner in the DEV VM: read only the DEV parameters
+  statement {
+    sid       = "DevParametersRead"
+    actions   = ["ssm:GetParameter"]
+    resources = ["arn:aws:ssm:${var.region}:${local.account_id}:parameter${local.dev_parameter_path}/*"]
   }
 
   # PROD deploy (ADR 0003): run AWS-RunShellScript only on our own tagged server
