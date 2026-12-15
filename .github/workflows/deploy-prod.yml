@@ -1,67 +1,105 @@
-name: Deploy PROD
+name: Promote to PROD
 
-# Started by hand: Actions > Deploy PROD > Run workflow, on main.
-# The approval gate and the promotion from DEV come with #659211.
+# Started by hand: Actions > Promote to PROD > Run workflow, on main.
+# Running it with the approval box ticked is the approval; only people with write access can start it.
+# With no image tag it promotes the newest commit that passed CI and was deployed and checked in DEV.
 on:
-    workflow_dispatch:
-        inputs:
-            image_tag:
-                description: "Full commit SHA of the images to deploy"
-                required: true
-                type: string
+  workflow_dispatch:
+    inputs:
+      approve:
+        description: "I approve promoting the DEV release to PROD"
+        required: true
+        type: boolean
+        default: false
+      image_tag:
+        description: "Optional: full commit SHA. Leave empty for the release now in DEV"
+        required: false
+        type: string
 
 permissions:
-    contents: read
+  contents: read
 
 # Never run a PROD deployment and database restore at the same time
 concurrency:
-    group: garighor-prod
-    cancel-in-progress: false
+  group: garighor-prod
+  cancel-in-progress: false
 
 env:
-    AWS_REGION: ap-south-1
-    CI_ROLE_ARN: arn:aws:iam::072262450408:role/trainee-30243-garighor-role-ci
-    HELM_VERSION: v4.3.3
-    HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+  AWS_REGION: ap-south-1
+  CI_ROLE_ARN: arn:aws:iam::072262450408:role/trainee-30243-garighor-role-ci
+  HELM_VERSION: v4.3.3
+  HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
 
 jobs:
-    deploy:
-        name: Deploy to PROD through SSM
-        runs-on: ubuntu-24.04
-        timeout-minutes: 40
-        permissions:
-            contents: read
-            id-token: write # Authenticate to AWS through OIDC
-        steps:
-            - name: Check the image tag
-              env:
-                  IMAGE_TAG: ${{ inputs.image_tag }}
-              run: |
-                  if ! echo "$IMAGE_TAG" | grep -Eq '^[0-9a-f]{40}$'; then
-                    echo "The image tag must be a full 40-character commit SHA"
-                    exit 1
-                  fi
+  promote:
+    name: Promote the DEV release to PROD
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: read # Find the CI run that deployed the release to DEV
+      id-token: write # Authenticate to AWS through OIDC
+    steps:
+      - name: Check the approval
+        env:
+          APPROVED: ${{ inputs.approve }}
+        run: |
+          if [ "$APPROVED" != "true" ]; then
+            echo "Not approved: tick the approval box to promote to PROD"
+            exit 1
+          fi
 
-            - name: Check out the code
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  persist-credentials: false
+      - name: Find the release that passed DEV
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          RUNS="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1"
+          if [ -n "$IMAGE_TAG" ]; then
+            if ! echo "$IMAGE_TAG" | grep -Eq '^[0-9a-f]{40}$'; then
+              echo "The image tag must be a full 40-character commit SHA"
+              exit 1
+            fi
+            RUNS="${RUNS}&head_sha=${IMAGE_TAG}"
+          fi
+          gh api "$RUNS" --jq '.workflow_runs[0] | [.head_sha, .html_url] | @tsv' > release.tsv
+          TAG=$(cut -f1 release.tsv)
+          DEV_RUN=$(cut -f2 release.tsv)
+          if [ -z "$TAG" ]; then
+            echo "No successful CI run on main for this commit: it has not passed DEV"
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Promote to PROD"
+            echo "- Release (image tag): \`${TAG}\`"
+            echo "- Passed CI and DEV in: ${DEV_RUN}"
+            echo "- Approved by: @${GITHUB_ACTOR}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Promoting ${TAG}, tested in DEV by ${DEV_RUN}"
 
-            - name: Install Helm
-              run: |
-                  curl -fsSL -o /tmp/helm.tar.gz "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz"
-                  echo "$HELM_SHA256  /tmp/helm.tar.gz" | sha256sum --check
-                  tar -xzf /tmp/helm.tar.gz -C /tmp
-                  sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
-                  helm version --short
+      - name: Check out the release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          persist-credentials: false
 
-            - name: Sign in to AWS with the CI role
-              uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
-              with:
-                  role-to-assume: ${{ env.CI_ROLE_ARN }}
-                  aws-region: ${{ env.AWS_REGION }}
+      - name: Install Helm
+        run: |
+          curl -fsSL -o /tmp/helm.tar.gz "https://get.helm.sh/helm-$HELM_VERSION-linux-amd64.tar.gz"
+          echo "$HELM_SHA256  /tmp/helm.tar.gz" | sha256sum --check
+          tar -xzf /tmp/helm.tar.gz -C /tmp
+          sudo mv /tmp/linux-amd64/helm /usr/local/bin/helm
+          helm version --short
 
-            - name: Deploy through SSM Run Command
-              env:
-                  IMAGE_TAG: ${{ inputs.image_tag }}
-              run: bash scripts/deploy-prod.sh "$IMAGE_TAG"
+      - name: Sign in to AWS with the CI role
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.CI_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy through SSM Run Command
+        env:
+          IMAGE_TAG: ${{ steps.release.outputs.tag }}
+        run: bash scripts/deploy-prod.sh "$IMAGE_TAG"

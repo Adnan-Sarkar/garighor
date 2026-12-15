@@ -1,12 +1,12 @@
 # ADR 0003: Deploy with Helm through SSM Run Command
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.3 |
-| Date | 10 December 2026 |
-| Redmine | #659097, #660635, #659154, #659159 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: one chart for the whole application instead of one chart per part; 1.3: chart stored in ECR, deploy sent by the CI role, Helm 4 `--rollback-on-failure` |
+| Item    | Value                                                                                                                                                                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 1                                                                                                                                                                                                                                                                        |
+| Version | 1.4                                                                                                                                                                                                                                                                                                           |
+| Date    | 15 December 2026                                                                                                                                                                                                                                                                                              |
+| Redmine | #659097, #660635, #659154, #659159, #659211                                                                                                                                                                                                                                                                   |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: one chart for the whole application instead of one chart per part; 1.3: chart stored in ECR, deploy sent by the CI role, Helm 4 `--rollback-on-failure`; 1.4: the PROD deploy workflow is now Promote to PROD, started with an approval box |
 
 ## Context
 
@@ -14,16 +14,16 @@ Releases must reach PROD automatically, as the same build that passed DEV, and a
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| Argo CD (GitOps) | Pull-based, self-healing | About 400 MB more memory on a 4 GB server |
-| kubectl apply with plain manifests | Simple | No release history or automatic rollback |
-| SSH into the server | Familiar | Opens port 22, against the security plan |
-| Helm through SSM Run Command | Release history, automatic rollback on failure; SSM needs no open port and is an allowed service | Deploy depends on SSM being reachable |
+| Option                             | For                                                                                              | Against                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Argo CD (GitOps)                   | Pull-based, self-healing                                                                         | About 400 MB more memory on a 4 GB server |
+| kubectl apply with plain manifests | Simple                                                                                           | No release history or automatic rollback  |
+| SSH into the server                | Familiar                                                                                         | Opens port 22, against the security plan  |
+| Helm through SSM Run Command       | Release history, automatic rollback on failure; SSM needs no open port and is an allowed service | Deploy depends on SSM being reachable     |
 
 ## Decision
 
-Package the whole application, its six parts and its data stores, as one Helm chart (`infra/helm/garighor`) with DEV and PROD values, installed as one release. Deploy to PROD with `helm upgrade --rollback-on-failure` run on the server through SSM Run Command. The chart is stored in ECR as an OCI artifact and downloaded by the server role; the CI role sends the Run Command from the Deploy PROD workflow.
+Package the whole application, its six parts and its data stores, as one Helm chart (`infra/helm/garighor`) with DEV and PROD values, installed as one release. Deploy to PROD with `helm upgrade --rollback-on-failure` run on the server through SSM Run Command. The chart is stored in ECR as an OCI artifact and downloaded by the server role; the CI role sends the Run Command from the Promote to PROD workflow.
 
 ## Why
 

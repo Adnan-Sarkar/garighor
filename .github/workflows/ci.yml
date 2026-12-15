@@ -174,8 +174,9 @@ jobs:
           rm gitleaks.tar.gz
           gitleaks version
 
+      # Only the history of the checked-out commit: other branches (like the closed proof PR) are not part of this change
       - name: Scan every commit
-        run: gitleaks git . --redact --verbose --no-banner
+        run: gitleaks git . --redact --verbose --no-banner --log-opts=HEAD
 
   code-scan:
     name: Code scan (Semgrep)
@@ -327,29 +328,55 @@ jobs:
           echo "Build ${NAME}: ${BUILD}"
 
       - name: Sign in to AWS
-        if: steps.decide.outputs.build == 'true'
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ env.CI_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      - name: Skip if this tag is already in ECR
+      # Every part gets the commit SHA as its tag, so a release is one tag for all nine images
+      - name: Choose build, reuse or nothing
         id: ecr
-        if: steps.decide.outputs.build == 'true'
+        env:
+          CHANGED: ${{ steps.decide.outputs.build }}
         run: |
-          BUILD=true
-          if aws ecr describe-images --repository-name "${ECR_PREFIX}-${NAME}" --image-ids imageTag="${GITHUB_SHA}" > /dev/null 2>&1; then
+          REPOSITORY="${ECR_PREFIX}-${NAME}"
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
+            ACTION=none
             echo "${IMAGE} is already in ECR"
-            BUILD=false
+          elif [ "$CHANGED" = "false" ] && aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$BEFORE" > /dev/null 2>&1; then
+            ACTION=reuse
+            echo "${NAME} did not change: the image of ${BEFORE} gets the new tag"
+          else
+            ACTION=build
           fi
-          echo "build=${BUILD}" >> "$GITHUB_OUTPUT"
+          echo "action=${ACTION}" >> "$GITHUB_OUTPUT"
+
+      - name: Tag the unchanged image with this commit
+        if: steps.ecr.outputs.action == 'reuse'
+        run: |
+          REPOSITORY="${ECR_PREFIX}-${NAME}"
+          aws ecr batch-get-image --repository-name "$REPOSITORY" --image-ids imageTag="$BEFORE" \
+            --accepted-media-types \
+              "application/vnd.oci.image.index.v1+json" \
+              "application/vnd.oci.image.manifest.v1+json" \
+              "application/vnd.docker.distribution.manifest.list.v2+json" \
+              "application/vnd.docker.distribution.manifest.v2+json" \
+            --output json > previous.json
+          MANIFEST=$(jq -r '.images[0].imageManifest' previous.json)
+          MEDIA_TYPE=$(jq -r '.images[0].imageManifestMediaType' previous.json)
+          aws ecr put-image --repository-name "$REPOSITORY" --image-tag "$GITHUB_SHA" \
+            --image-manifest "$MANIFEST" --image-manifest-media-type "$MEDIA_TYPE" > /dev/null
+          echo "Digests of the old and the new tag (they must be the same):"
+          aws ecr describe-images --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$BEFORE" imageTag="$GITHUB_SHA" \
+            --query 'imageDetails[].imageDigest' --output text
 
       - name: Build image
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         run: docker build --pull -t "$IMAGE" "$CONTEXT"
 
       - name: Install Trivy
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         run: |
           curl -sSfL -o trivy.tar.gz "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
           echo "${TRIVY_SHA256}  trivy.tar.gz" | sha256sum --check
@@ -358,7 +385,7 @@ jobs:
           rm trivy.tar.gz
 
       - name: Restore Trivy database
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/trivy
@@ -366,15 +393,15 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Scan image
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         run: trivy image --skip-db-update --no-progress --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
 
       - name: Create SBOM
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         run: trivy image --skip-db-update --no-progress --format cyclonedx --output "sbom-${NAME}.cdx.json" "$IMAGE"
 
       - name: Upload SBOM
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ matrix.name }}
@@ -382,7 +409,42 @@ jobs:
           retention-days: 30
 
       - name: Push image
-        if: steps.ecr.outputs.build == 'true'
+        if: steps.ecr.outputs.action == 'build'
         run: |
           aws ecr get-login-password | docker login --username AWS --password-stdin "$ECR_REGISTRY"
           docker push "$IMAGE"
+
+  deploy-dev:
+    name: Deploy to DEV
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, garighor-dev]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: garighor-dev
+      cancel-in-progress: false
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.CI_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy this commit to DEV
+        run: bash scripts/deploy-dev.sh "$GITHUB_SHA"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Run the end-to-end check in DEV
+        run: bash scripts/e2e-dev.sh
