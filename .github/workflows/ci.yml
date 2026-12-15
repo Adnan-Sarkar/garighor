@@ -252,7 +252,7 @@ jobs:
 
       # The chart needs an image tag to render; without it Trivy skips the chart
       - name: Scan Dockerfiles, Terraform and the Helm chart
-        run: trivy config --no-progress --severity HIGH,CRITICAL --exit-code 1 --helm-set image.tag=ci --helm-values infra/helm/garighor/values-prod.yaml .
+        run: trivy config --severity HIGH,CRITICAL --exit-code 1 --helm-set image.tag=ci --helm-values infra/helm/garighor/values-prod.yaml .
 
   gates:
     name: All checks passed
