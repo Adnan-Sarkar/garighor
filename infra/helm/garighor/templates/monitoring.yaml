@@ -359,6 +359,32 @@ data:
         url: http://prometheus:9090
         isDefault: true
         editable: false
+  # Dashboards are kept as code in files/dashboards and read from the grafana-dashboards
+  # ConfigMap. Grafana checks the folder every 30 seconds, so a changed dashboard shows up
+  # without a restart. Changes made in the browser cannot be saved.
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: garighor
+        folder: GariGhor
+        type: file
+        disableDeletion: true
+        allowUiUpdates: false
+        updateIntervalSeconds: 30
+        options:
+          path: /var/lib/grafana-dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 4 }}
+data:
+  {{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+  {{ base $path }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -415,15 +441,15 @@ spec:
           ports:
             - name: http
               containerPort: 3000
-          # Startup: the first start prepares Grafana's database, which takes a while on one CPU,
-          # so allow up to 5 minutes before the other probes start
+          # Startup: the first start prepares Grafana's database. On PROD with no CPU credits left
+          # this took more than 5 minutes, so allow up to 15 minutes before the other probes start
           startupProbe:
             httpGet:
               path: /api/health
               port: http
             periodSeconds: 5
             timeoutSeconds: 5
-            failureThreshold: 60
+            failureThreshold: 180
           # /healthz only checks that the web server answers. /api/health also checks the
           # database and can be slow while pages load, which restarted Grafana on PROD.
           livenessProbe:
@@ -446,16 +472,34 @@ spec:
             - name: datasources
               mountPath: /etc/grafana/provisioning/datasources
               readOnly: true
+            - name: dashboard-provider
+              mountPath: /etc/grafana/provisioning/dashboards
+              readOnly: true
+            - name: dashboards
+              mountPath: /var/lib/grafana-dashboards
+              readOnly: true
             - name: data
               mountPath: /var/lib/grafana
             - name: tmp
               mountPath: /tmp
-      # Grafana keeps nothing that matters: the admin password comes from the Secret
-      # and the data source from the ConfigMap, so an empty volume is enough
+      # Grafana keeps nothing that matters: the admin password comes from the Secret and the
+      # data source and dashboards from ConfigMaps, so an empty volume is enough
       volumes:
         - name: datasources
           configMap:
             name: grafana
+            items:
+              - key: datasources.yaml
+                path: datasources.yaml
+        - name: dashboard-provider
+          configMap:
+            name: grafana
+            items:
+              - key: dashboards.yaml
+                path: dashboards.yaml
+        - name: dashboards
+          configMap:
+            name: grafana-dashboards
         - name: data
           emptyDir: {}
         - name: tmp
