@@ -74,6 +74,6 @@ The dashboard is one JSON file, `infra/helm/garighor/files/dashboards/garighor-o
 - Fluent Bit runs as root because the log files are root-only (mode 0640), with a read-only root file system, no Linux capabilities, no Kubernetes API token and `/var/log` mounted read-only. It has no probes; Kubernetes restarts it if it stops.
 - DEV has no AWS role, so DEV logs stay in the cluster and are read with `kubectl logs`.
 - The uptime check runs only in working hours and skips planned stops and the first 15 minutes after a start, so it costs almost nothing and does not alarm at night. During a release the site can be down for a few minutes; if that lasts two checks, the site-down alarm emails, which is intended.
-- The uptime Lambda has no X-Ray tracing (Trivy AWS-0066, LOW): tracing needs `xray:PutTraceSegments`, which the trainee boundary does not allow. Its result and logs are in CloudWatch.
+- The uptime Lambda has no X-Ray tracing (Trivy AWS-0066, LOW; Semgrep `aws-lambda-x-ray-tracing-not-active`; both accepted in ADR 0011): tracing needs `xray:PutTraceSegments`, which the trainee boundary does not allow. Its result and logs are in CloudWatch.
 - Low CPU credits are common on this server in standard mode, so the credit alarm may email on busy days; it is the signal to wait before a release.
 - A new Fluent Bit release means updating the tag and digest in `values.yaml`, then scanning again.

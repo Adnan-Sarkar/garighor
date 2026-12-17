@@ -141,7 +141,10 @@ resource "aws_cloudwatch_log_group" "uptime" { # nosemgrep: terraform.aws.securi
   tags = { Name = "/trainee-${var.trainee_id}/${var.project}/uptime-check" }
 }
 
-resource "aws_lambda_function" "uptime" {
+# No X-Ray tracing: it needs xray:PutTraceSegments, which the trainee boundary does not
+# allow. The result of every run is in CloudWatch metrics and logs (ADR 0011).
+#trivy:ignore:AWS-0066
+resource "aws_lambda_function" "uptime" { # nosemgrep: terraform.aws.security.aws-lambda-x-ray-tracing-not-active.aws-lambda-x-ray-tracing-not-active
   function_name    = local.uptime_name
   description      = "Checks the GariGhor PROD site from outside every 5 minutes in working hours"
   role             = aws_iam_role.uptime.arn
