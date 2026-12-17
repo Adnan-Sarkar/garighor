@@ -11,6 +11,7 @@ REGISTRY="072262450408.dkr.ecr.ap-south-1.amazonaws.com"
 CHART_REPOSITORY="trainee-30243-garighor-ecr-chart/garighor"
 SERVER_NAME="trainee-30243-garighor-ec2-app-01"
 INPUT_FILE="ssm-deploy-input.yaml"
+DIGEST_FILE="image-digests.yaml"
 
 if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Invalid image tag"
@@ -24,17 +25,29 @@ fi
 
 CHART_VERSION=$(grep "^version:" infra/helm/garighor/Chart.yaml | cut -d " " -f 2)
 
-trap 'rm -f "$INPUT_FILE" garighor-*.tgz' EXIT
+trap 'rm -f "$INPUT_FILE" "$DIGEST_FILE" garighor-*.tgz' EXIT
 
 echo "Deployment mode: $MODE"
 
-echo "1. Checking that every image with tag $IMAGE_TAG is in ECR"
+echo "1. Finding the digest of every image with tag $IMAGE_TAG in ECR"
+
+# Helm deploys each part by digest, so parts whose image did not change keep running
+echo "image:" > "$DIGEST_FILE"
+echo "  digests:" >> "$DIGEST_FILE"
 
 for PART in users-api spaces-api sessions-api billing-api notifier-worker web postgres redis mailpit grafana; do
-  aws ecr describe-images --region ap-south-1 \
+  DIGEST=$(aws ecr describe-images --region ap-south-1 \
     --repository-name "trainee-30243-garighor-ecr-$PART" \
-    --image-ids imageTag="$IMAGE_TAG" > /dev/null
-  echo "   $PART: found"
+    --image-ids imageTag="$IMAGE_TAG" \
+    --query "imageDetails[0].imageDigest" --output text | tr -d '\r')
+
+  if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "   $PART: no image with tag $IMAGE_TAG"
+    exit 1
+  fi
+
+  echo "    $PART: \"$DIGEST\"" >> "$DIGEST_FILE"
+  echo "   $PART: $DIGEST"
 done
 
 echo "2. Checking chart version $CHART_VERSION in ECR"
@@ -82,6 +95,9 @@ echo "4. Sending the deploy to the server through SSM Run Command"
   echo "      cat > /tmp/garighor-deploy/server-deploy.sh <<'END_OF_FILE'"
   sed 's/^/      /' scripts/server-deploy.sh
   echo "      END_OF_FILE"
+  echo "      cat > /tmp/garighor-deploy/image-digests.yaml <<'END_OF_FILE'"
+  sed 's/^/      /' "$DIGEST_FILE"
+  echo "      END_OF_FILE"
   echo "      bash /tmp/garighor-deploy/server-deploy.sh $IMAGE_TAG $CHART_VERSION $MODE"
 } > "$INPUT_FILE"
 
@@ -95,7 +111,7 @@ echo "5. Waiting for the deploy to finish"
 
 STATUS="Pending"
 
-for ATTEMPT in $(seq 1 140); do
+for _ in $(seq 1 140); do
   sleep 15
 
   STATUS=$(aws ssm get-command-invocation --region ap-south-1 \

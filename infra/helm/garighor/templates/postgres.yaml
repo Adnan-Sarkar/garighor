@@ -27,7 +27,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "postgres") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "postgres") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 70 "group" 70) | nindent 6 }}
       imagePullSecrets:
@@ -53,8 +53,8 @@ spec:
             exec:
               command: ["pg_isready", "-U", "postgres", "-d", "postgres", "-h", "127.0.0.1"]
             periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "postgres", "-d", "postgres", "-h", "127.0.0.1"]

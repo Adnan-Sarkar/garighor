@@ -98,9 +98,11 @@ if [ "$MODE" = "recovery" ]; then
     --wait \
     --timeout 15m
 else
+  # image-digests.yaml comes with this script: one digest per part, so only changed parts restart
   helm upgrade --install garighor "$WORK_DIR/chart/garighor" \
     --namespace garighor \
     --values "$WORK_DIR/chart/garighor/values-prod.yaml" \
+    --values "$WORK_DIR/image-digests.yaml" \
     --set image.tag="$IMAGE_TAG" \
     --rollback-on-failure \
     --wait \

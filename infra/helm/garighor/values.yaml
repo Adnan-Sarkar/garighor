@@ -6,6 +6,8 @@ image:
   prefix: trainee-30243-garighor-ecr
   # Commit SHA of the images to run, set at install time with --set image.tag=<sha>
   tag: ""
+  # Digest of each part's image (part name: sha256:...), set by the deploy scripts
+  digests: {}
   # Docker registry Secret that holds the ECR login
   pullSecret: ecr-pull
 

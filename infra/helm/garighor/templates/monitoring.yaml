@@ -158,7 +158,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "prometheus") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "prometheus") | nindent 8 }}
       annotations:
         # A new value restarts Prometheus when its settings or rules change
         checksum/config: {{ printf "%s%s" (include "garighor.prometheusConfig" .) (.Files.Get "files/prometheus-rules.yaml") | sha256sum }}
@@ -274,7 +274,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "alertmanager") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "alertmanager") | nindent 8 }}
       annotations:
         # A new value restarts Alertmanager when its settings change
         checksum/config: {{ include "garighor.alertmanagerConfig" . | sha256sum }}
@@ -378,7 +378,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "grafana") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "grafana") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 472 "group" 472) | nindent 6 }}
       imagePullSecrets:

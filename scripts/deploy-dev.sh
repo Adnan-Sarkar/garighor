@@ -8,19 +8,34 @@ set -euo pipefail
 IMAGE_TAG="$1"
 REGISTRY="072262450408.dkr.ecr.ap-south-1.amazonaws.com"
 NAMESPACE="garighor"
+DIGEST_FILE="image-digests.yaml"
 
 if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
   echo "Invalid image tag"
   exit 1
 fi
 
-echo "1. Checking that every image with tag $IMAGE_TAG is in ECR"
+trap 'rm -f "$DIGEST_FILE"' EXIT
+
+echo "1. Finding the digest of every image with tag $IMAGE_TAG in ECR"
+
+# Helm deploys each part by digest, so parts whose image did not change keep running
+echo "image:" > "$DIGEST_FILE"
+echo "  digests:" >> "$DIGEST_FILE"
 
 for PART in users-api spaces-api sessions-api billing-api notifier-worker web postgres redis mailpit grafana; do
-  aws ecr describe-images --region ap-south-1 \
+  DIGEST=$(aws ecr describe-images --region ap-south-1 \
     --repository-name "trainee-30243-garighor-ecr-$PART" \
-    --image-ids imageTag="$IMAGE_TAG" > /dev/null
-  echo "   $PART: found"
+    --image-ids imageTag="$IMAGE_TAG" \
+    --query "imageDetails[0].imageDigest" --output text)
+
+  if [[ ! "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    echo "   $PART: no image with tag $IMAGE_TAG"
+    exit 1
+  fi
+
+  echo "    $PART: \"$DIGEST\"" >> "$DIGEST_FILE"
+  echo "   $PART: $DIGEST"
 done
 
 echo "2. Creating the Secrets from the DEV parameters"
@@ -45,6 +60,7 @@ echo "4. Deploying image tag $IMAGE_TAG"
 helm upgrade --install garighor infra/helm/garighor \
   --namespace "$NAMESPACE" \
   --values infra/helm/garighor/values-dev.yaml \
+  --values "$DIGEST_FILE" \
   --set image.tag="$IMAGE_TAG" \
   --rollback-on-failure \
   --wait \
