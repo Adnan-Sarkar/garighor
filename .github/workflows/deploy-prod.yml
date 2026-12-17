@@ -34,7 +34,7 @@ jobs:
   promote:
     name: Promote the DEV release to PROD
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read # Find the CI run that deployed the release to DEV

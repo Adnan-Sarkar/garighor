@@ -85,7 +85,7 @@ echo "4. Sending the deploy to the server through SSM Run Command"
   echo "Comment: GariGhor PROD deploy, mode $MODE, image $IMAGE_TAG"
   echo "Parameters:"
   echo "  executionTimeout:"
-  echo "    - \"1800\""
+  echo "    - \"3600\""
   echo "  commands:"
   echo "    - |"
   echo "      mkdir -p /tmp/garighor-deploy"
@@ -111,7 +111,7 @@ echo "5. Waiting for the deploy to finish"
 
 STATUS="Pending"
 
-for _ in $(seq 1 140); do
+for _ in $(seq 1 250); do
   sleep 15
 
   STATUS=$(aws ssm get-command-invocation --region ap-south-1 \
