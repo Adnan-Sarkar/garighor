@@ -1,4 +1,5 @@
 # Alert rules for Prometheus (ADR 0006). Alertmanager sends firing alerts to SNS on PROD.
+# Every summary and description is written for the site owner, not only for engineers.
 groups:
   - name: garighor-targets
     rules:
@@ -11,3 +12,126 @@ groups:
         annotations:
           summary: "{{ $labels.job }} target {{ $labels.instance }} is down"
           description: "Prometheus could not scrape {{ $labels.instance }} ({{ $labels.pod }}) for 2 minutes."
+
+      # No working copy of a part is left. A stopped pod leaves no "up" series at all,
+      # so absent() is used for each app part.
+      - alert: PartDown
+        expr: |
+          absent(up{job="apps", app="users-api"} == 1)
+          or absent(up{job="apps", app="spaces-api"} == 1)
+          or absent(up{job="apps", app="sessions-api"} == 1)
+          or absent(up{job="apps", app="billing-api"} == 1)
+          or absent(up{job="apps", app="notifier-worker"} == 1)
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The {{ $labels.app }} part of the parking site is down"
+          description: "No copy of {{ $labels.app }} has answered for 3 minutes. The parts of the site that depend on it do not work."
+
+      # A copy of a part started in the last 5 minutes: a crash, a killed pod or a release
+      - alert: PartRestarted
+        expr: count by (app) (time() - process_start_time_seconds{job="apps"} < 300)
+        labels:
+          severity: warning
+        annotations:
+          summary: "A copy of the {{ $labels.app }} part restarted"
+          description: "A copy of {{ $labels.app }} started less than 5 minutes ago. This is expected during a release; at any other time it means the copy stopped and Kubernetes replaced it."
+
+  - name: garighor-gate
+    rules:
+      # More than 5% of check-ins and check-outs fail
+      - alert: GateErrorsHigh
+        expr: |
+          sum(rate(http_requests_total{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)", status=~"5.."}[5m]))
+          / sum(rate(http_requests_total{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)"}[5m]))
+          > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Check-ins and check-outs are failing at the gate"
+          description: "{{ $value | humanizePercentage }} of gate actions failed in the last 5 minutes. Gate staff see errors."
+
+      # The slowest 5% of gate actions take longer than 1 second
+      - alert: GateSlow
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)"}[5m])))
+          > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The gate is slow"
+          description: "1 in 20 check-ins or check-outs takes longer than {{ $value | humanizeDuration }}. The goal is under 1 second."
+
+      # Service level (spec section 10): 99.5% of gate actions succeed in under 1 second.
+      # The 1 second bucket is "1.0" from the Python client, so both spellings match.
+      # Fast burn: the error budget is used 14.4 times faster than allowed, in the last
+      # hour and in the last 5 minutes, so a short spike alone does not alert.
+      - alert: ServiceLevelFastBurn
+        expr: |
+          (
+            1 - sum(rate(http_request_duration_seconds_bucket{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)", le=~"1|1.0", status!~"5.."}[1h]))
+            / sum(rate(http_request_duration_seconds_count{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)"}[1h]))
+          ) > (14.4 * 0.005)
+          and
+          (
+            1 - sum(rate(http_request_duration_seconds_bucket{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)", le=~"1|1.0", status!~"5.."}[5m]))
+            / sum(rate(http_request_duration_seconds_count{job="apps", app="sessions-api", route=~"/api/v1/sessions/check-(in|out)"}[5m]))
+          ) > (14.4 * 0.005)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "The service level goal is at risk"
+          description: "Too many gate actions are failing or slower than 1 second. At this rate the 99.5% goal is missed within hours."
+
+      # A part of the API answers with server errors (not counting health checks)
+      - alert: PartErrorsHigh
+        expr: |
+          sum by (app) (rate(http_requests_total{job="apps", route!~"/health|/ready|/metrics", status=~"5.."}[5m]))
+          / sum by (app) (rate(http_requests_total{job="apps", route!~"/health|/ready|/metrics"}[5m]))
+          > 0.10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The {{ $labels.app }} part answers with errors"
+          description: "{{ $value | humanizePercentage }} of requests to {{ $labels.app }} failed in the last 5 minutes."
+
+  - name: garighor-business
+    rules:
+      - alert: ParkingFull
+        expr: max(parking_spaces_free) == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "The parking site is full"
+          description: "No parking space has been free for 10 minutes. New cars cannot check in."
+
+      - alert: ReceiptEmailsFailing
+        expr: sum(increase(notifier_send_failures_total[15m])) > 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "Receipt emails are failing"
+          description: 'Sending receipt emails to drivers failed {{ $value | printf "%.0f" }} times in the last 15 minutes. The worker keeps retrying.'
+
+      - alert: ReceiptsGivenUp
+        expr: sum(increase(notifier_receipts_dead_total[15m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Some receipts could not be sent"
+          description: "At least one receipt was given up after 5 tries and moved to the dead-letter stream. The driver did not get an email."
+
+      - alert: InvoicesNotQueued
+        expr: max(parking_invoice_events_pending) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Invoices are waiting to be sent"
+          description: '{{ $value | printf "%.0f" }} invoices with an email address have not reached the receipt queue for 15 minutes.'

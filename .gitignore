@@ -36,6 +36,8 @@ Thumbs.db
 *.tfplan
 *.tfvars
 !*.tfvars.example
+# Lambda zip built by terraform (platform/monitoring.tf)
+.build/
 
 # Databricks
 .databricks/

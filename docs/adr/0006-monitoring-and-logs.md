@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.3 |
-| Date | 15 December 2026 |
-| Redmine | #659097, #660635, #659160, #659214 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1) |
+| Version | 1.4 |
+| Date | 17 December 2026 |
+| Redmine | #659097, #660635, #659160, #659214, #659215 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1); 1.4: dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2) |
 
 ## Context
 
@@ -52,10 +52,12 @@ Prometheus, Alertmanager and Grafana are templates in the GariGhor chart (`infra
 
 The log forwarder is Fluent Bit, from AWS for Fluent Bit 3.5.12 pinned by digest, running as one DaemonSet pod on PROD (`infra/helm/garighor/templates/fluent-bit.yaml`, turned on in `values-prod.yaml`). It reads `/var/log/containers/*_garighor_*.log` and sends each part's lines to its own log group, `/trainee-30243/garighor/<part>`, with one log stream per pod (`pod/<pod name>`). The twelve log groups (nine parts plus Prometheus, Alertmanager and Grafana) are created by Terraform in `storage/` with 7-day retention (ADR 0012); Fluent Bit cannot create groups.
 
+The dashboard is one JSON file, `infra/helm/garighor/files/dashboards/garighor-overview.json`, loaded by Grafana's file provider from the `grafana-dashboards` ConfigMap; browser changes cannot be saved, so the repository is the only source. It is written for a reader who does not know the system, in eight numbered sections. With no node exporter, server CPU, memory and CPU credits are not in Prometheus; they are watched from outside by CloudWatch instead. Because Prometheus, Alertmanager and Grafana stop with the server, `infra/terraform/platform/monitoring.tf` adds checks that AWS runs outside it, all emailing the same SNS topic: alarms on the EC2 status check and low CPU credits, and an uptime check (a Lambda run by EventBridge Scheduler every 5 minutes in working hours) that opens the site from the internet, with an alarm when it fails twice in a row. Their state is on the CloudWatch Alarms page; no CloudWatch dashboard is added, to save its monthly fee.
+
 ## Why
 
 - Every service and the SLO are visible in one place.
-- Logs and the server alarm survive a server failure.
+- Logs, the server alarms and the uptime check survive a server failure, so the owner hears about an outage even when Grafana is down.
 - Grafana stays private and is reached through SSM Session Manager port forwarding (PROD: port 30300 on the server, which the security group keeps closed; DEV: `kubectl port-forward`).
 - Fluent Bit ships through the same pipeline as the app and can be rolled back with it; its settings were checked with `fluent-bit --dry-run` before the first deploy.
 - AWS for Fluent Bit 3.5.12 is the only checked image that is both clean and current, and it needs no login to pull.
@@ -71,4 +73,7 @@ The log forwarder is Fluent Bit, from AWS for Fluent Bit 3.5.12 pinned by digest
 - Fluent Bit uses host networking to reach the server role. Trivy reports this as KSV-0009; the exception is recorded with an inline ignore in the template. The hop limit stays 1, so app pods still cannot use the role.
 - Fluent Bit runs as root because the log files are root-only (mode 0640), with a read-only root file system, no Linux capabilities, no Kubernetes API token and `/var/log` mounted read-only. It has no probes; Kubernetes restarts it if it stops.
 - DEV has no AWS role, so DEV logs stay in the cluster and are read with `kubectl logs`.
+- The uptime check runs only in working hours and skips planned stops and the first 15 minutes after a start, so it costs almost nothing and does not alarm at night. During a release the site can be down for a few minutes; if that lasts two checks, the site-down alarm emails, which is intended.
+- The uptime Lambda has no X-Ray tracing (Trivy AWS-0066, LOW): tracing needs `xray:PutTraceSegments`, which the trainee boundary does not allow. Its result and logs are in CloudWatch.
+- Low CPU credits are common on this server in standard mode, so the credit alarm may email on busy days; it is the signal to wait before a release.
 - A new Fluent Bit release means updating the tag and digest in `values.yaml`, then scanning again.
