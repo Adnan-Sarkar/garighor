@@ -53,6 +53,24 @@ resource "aws_ssm_parameter" "owner_username" {
   }
 }
 
+# Databricks access token for the daily export (ADR 0007). The token is created in
+# Databricks, so Terraform only creates the parameter; the real value is put in with
+# the AWS CLI and Terraform does not change it afterwards.
+resource "aws_ssm_parameter" "databricks_token" {
+  name        = "${local.parameter_path}/databricks-token"
+  description = "GariGhor Databricks token for the daily export"
+  type        = "SecureString"
+  value       = "not-set"
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+
+  tags = {
+    Name = "${local.parameter_path}/databricks-token"
+  }
+}
+
 # DEV parameters
 
 ephemeral "random_password" "dev_secret" {
