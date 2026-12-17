@@ -17,7 +17,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "redis") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "redis") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 999 "group" 1000) | nindent 6 }}
       imagePullSecrets:
@@ -36,8 +36,8 @@ spec:
             exec:
               command: ["sh", "-c", 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
             periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           readinessProbe:
             exec:
               command: ["sh", "-c", 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping | grep -q PONG']

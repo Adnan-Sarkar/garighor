@@ -74,7 +74,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "fluent-bit") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "fluent-bit") | nindent 8 }}
       annotations:
         # A new value restarts Fluent Bit when its settings change
         checksum/config: {{ include "garighor.fluentBitConfig" . | sha256sum }}

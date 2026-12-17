@@ -11,13 +11,20 @@ metadata:
     {{- include "garighor.labels" (dict "root" $ "name" $name) | nindent 4 }}
 spec:
   replicas: {{ $.Values.replicas }}
+  # Start one new pod at a time and stop an old pod only when the new one is Ready,
+  # so a release or a rollback never takes the last running pod away
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       {{- include "garighor.selector" (dict "root" $ "name" $name) | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" $name) | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" $name) | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" $app.user "group" $app.user) | nindent 6 }}
       imagePullSecrets:
@@ -55,28 +62,31 @@ spec:
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
-          # Startup: give the part up to 60 seconds to start (first start runs migrations)
+          # Startup: give the part up to 5 minutes to start. The server can run out of
+          # CPU credits during a release, and then a start takes much longer than usual.
           startupProbe:
             httpGet:
               path: {{ $app.livenessPath | default "/health" }}
               port: http
-            periodSeconds: 2
-            failureThreshold: 30
-          # Liveness: restart the container if it stops answering
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          # Liveness: restart the container only after one minute without an answer,
+          # so a slow server does not restart healthy containers
           livenessProbe:
             httpGet:
               path: {{ $app.livenessPath | default "/health" }}
               port: http
             periodSeconds: 10
-            timeoutSeconds: 2
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           # Readiness: send traffic only when the part and its database are ready
           readinessProbe:
             httpGet:
               path: {{ $app.readinessPath | default "/ready" }}
               port: http
             periodSeconds: 5
-            timeoutSeconds: 2
+            timeoutSeconds: 3
             failureThreshold: 3
           resources:
             {{- toYaml $app.resources | nindent 12 }}

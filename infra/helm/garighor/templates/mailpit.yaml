@@ -17,7 +17,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "garighor.labels" (dict "root" $ "name" "mailpit") | nindent 8 }}
+        {{- include "garighor.podLabels" (dict "root" $ "name" "mailpit") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 65534 "group" 65534) | nindent 6 }}
       imagePullSecrets:
@@ -37,8 +37,8 @@ spec:
             exec:
               command: ["/mailpit", "readyz"]
             periodSeconds: 10
-            timeoutSeconds: 3
-            failureThreshold: 3
+            timeoutSeconds: 5
+            failureThreshold: 6
           readinessProbe:
             exec:
               command: ["/mailpit", "readyz"]

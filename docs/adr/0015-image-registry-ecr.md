@@ -1,12 +1,12 @@
 # ADR 0015: Store container images in Amazon ECR
 
-| Item    | Value                                                                                                                                                                                    |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2                                                                                                                                                   |
-| Version | 1.3                                                                                                                                                                                      |
-| Date    | 15 December 2026                                                                                                                                                                         |
-| Redmine | #659141, #661554, #659159, #659214                                                                                                                                                       |
-| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016); 1.2: repository for the Helm chart; 1.3: repository for the hardened Grafana image |
+| Item    | Value                                                                                                                                                                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 2                                                                                                                                                                                                                        |
+| Version | 1.4                                                                                                                                                                                                                                                           |
+| Date    | 17 December 2026                                                                                                                                                                                                                                              |
+| Redmine | #659141, #661554, #659159, #659214, #659212                                                                                                                                                                                                                   |
+| Changes | 1.0: first version; 1.1: repositories for the hardened Postgres, Redis and Mailpit images (ADR 0016); 1.2: repository for the Helm chart; 1.3: repository for the hardened Grafana image; 1.4: Helm deploys each image by the digest its commit tag points to |
 
 ## Context
 
@@ -43,6 +43,7 @@ Must-have 4 requires a tested and security-checked path to PROD with rollback, a
 ## Consequences
 
 - ECR refuses a push of a tag that already exists, so every build needs a new tag; WBS 2.3.2 already plans one tag per commit.
+- The deploy scripts look up the digest that each commit tag points to and Helm runs the image by that digest, so a part whose image did not change is not restarted (spec §8). Because tags are immutable, the tag and the digest always name the same image.
 - A rollback can only go back to one of the 10 images still kept.
 - The AWS-managed key needs the Trivy exception AWS-0033, listed in ADR 0013.
 - ECR login tokens last 12 hours. Every PROD deploy creates a fresh pull Secret with the server role, and after a restart the pods start from the images already on the server.
