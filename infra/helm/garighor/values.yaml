@@ -205,6 +205,17 @@ backup:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 500m, memory: 256Mi }
 
+# Daily export to the raw data bucket (spec section 13), PROD only
+export:
+  enabled: false
+  # 18:00 on working days, Asia/Dhaka (siteTimezone)
+  schedule: "0 18 * * 1-5"
+  bucket: trainee-30243-garighor-s3-data-raw
+  region: ap-south-1
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 500m, memory: 256Mi }
+
 # Metrics and alerts (ADR 0006). Prometheus and Alertmanager use their official images,
 # pinned by digest; Grafana is our own image (infra/grafana, ADR 0016) from ECR.
 monitoring:

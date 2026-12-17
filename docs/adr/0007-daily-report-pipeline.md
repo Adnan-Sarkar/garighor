@@ -1,12 +1,12 @@
 # ADR 0007: Build the daily report in Databricks from a pushed export
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.1 |
-| Date | 5 December 2026 |
-| Redmine | #659097, #660635 |
-| Changes | 1.1: version added to the header; the decision is unchanged |
+| Item    | Value                                                                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 1                                                                                                                            |
+| Version | 1.2                                                                                                                                                               |
+| Date    | 17 December 2026                                                                                                                                                  |
+| Redmine | #659097, #660635, #659217                                                                                                                                         |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: the export job uses the server role, because the boundary does not allow a separate export role |
 
 ## Context
 
@@ -14,11 +14,11 @@ Must-have 8 requires a daily business report with data checks, safe re-runs, fai
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| Apache Airflow | Full scheduler | Heavy; not needed for one daily job |
-| Report inside Grafana | No new tool | Does not meet the Data Engineering guideline |
-| Export CronJob, raw files in S3, push to Databricks | Matches the guideline; no extra scheduler | Depends on the Free Edition quota |
+| Option                                              | For                                       | Against                                      |
+| --------------------------------------------------- | ----------------------------------------- | -------------------------------------------- |
+| Apache Airflow                                      | Full scheduler                            | Heavy; not needed for one daily job          |
+| Report inside Grafana                               | No new tool                               | Does not meet the Data Engineering guideline |
+| Export CronJob, raw files in S3, push to Databricks | Matches the guideline; no extra scheduler | Depends on the Free Edition quota            |
 
 ## Decision
 
@@ -33,4 +33,6 @@ A Kubernetes CronJob runs at 18:00 Asia/Dhaka, exports the day's changed records
 ## Consequences
 
 - The Databricks token is stored in Parameter Store.
-- The export job uses its own role, `trainee-30243-garighor-role-export`, limited to writing the raw data bucket and reading the Databricks token, as the Data Engineering guideline requires. The job assumes this role from the server's role; ordinary application pods cannot reach the server's role (IMDSv2, hop limit 1).
+- The export job was planned with its own role, `trainee-30243-garighor-role-export`. The permissions boundary has no `sts:AssumeRole`, so the server role cannot assume another role (ADR 0013). The job therefore uses the server role through host networking, like the backup job, and the server role only gets list, read and add rights on the raw data bucket, with no delete. Ordinary application pods still cannot reach the server role (IMDSv2, hop limit 1).
+- The job reads the databases in a read-only session (`default_transaction_read_only`) instead of a separate read-only login, so no new database user or secret is needed.
+- Each file name carries the run time and an existing file is never replaced, so raw data is never changed. A row changed twice can appear in two files; silver keeps one row per id.

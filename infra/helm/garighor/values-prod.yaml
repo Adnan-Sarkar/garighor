@@ -12,6 +12,10 @@ logs:
 backup:
   enabled: true
 
+# Export the day's changes to the raw data bucket at 18:00 (only PROD has an AWS role)
+export:
+  enabled: true
+
 # Alerts go to the SNS topic, which emails the subscriber (only PROD has an AWS role).
 # Grafana gets port 30300 on the server, opened only through SSM port forwarding.
 monitoring:

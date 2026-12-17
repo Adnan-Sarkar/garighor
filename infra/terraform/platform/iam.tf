@@ -1,9 +1,10 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  account_id    = data.aws_caller_identity.current.account_id
-  boundary_arn  = "arn:aws:iam::${local.account_id}:policy/BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY"
-  backup_bucket = "${local.name_prefix}-s3-backup"
+  account_id      = data.aws_caller_identity.current.account_id
+  boundary_arn    = "arn:aws:iam::${local.account_id}:policy/BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY"
+  backup_bucket   = "${local.name_prefix}-s3-backup"
+  data_raw_bucket = "${local.name_prefix}-s3-data-raw"
 
   prod_parameter_names = [
     "postgres-password",
@@ -69,6 +70,19 @@ data "aws_iam_policy_document" "app" {
     sid       = "BackupReadWrite"
     actions   = ["s3:GetObject", "s3:PutObject"]
     resources = ["arn:aws:s3:::${local.backup_bucket}/*"]
+  }
+
+  # The daily export job only adds files to the raw data bucket; it never deletes them
+  statement {
+    sid       = "DataRawCheck"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::${local.data_raw_bucket}"]
+  }
+
+  statement {
+    sid       = "DataRawWrite"
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["arn:aws:s3:::${local.data_raw_bucket}/*"]
   }
 
   statement {
