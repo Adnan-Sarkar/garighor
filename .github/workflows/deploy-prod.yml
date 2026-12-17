@@ -55,15 +55,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
-          RUNS="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=1"
+          # Read the plain list of the newest CI runs and choose here. GitHub's filtered
+          # run search (branch and status filters) can miss runs for a long time.
+          RUNS="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?per_page=50"
+          PICK='select(.head_branch == "main" and .event == "push" and .conclusion == "success")'
           if [ -n "$IMAGE_TAG" ]; then
-            if ! echo "$IMAGE_TAG" | grep -Eq '^[0-9a-f]{40}$'; then
+            if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
               echo "The image tag must be a full 40-character commit SHA"
               exit 1
             fi
-            RUNS="${RUNS}&head_sha=${IMAGE_TAG}"
+            PICK="${PICK} | select(.head_sha == \"${IMAGE_TAG}\")"
           fi
-          gh api "$RUNS" --jq '.workflow_runs[0] | [.head_sha, .html_url] | @tsv' > release.tsv
+          gh api "$RUNS" --jq "[.workflow_runs[] | ${PICK}][0] | [.head_sha, .html_url] | @tsv" > release.tsv
           TAG=$(cut -f1 release.tsv)
           DEV_RUN=$(cut -f2 release.tsv)
           if [ -z "$TAG" ]; then
