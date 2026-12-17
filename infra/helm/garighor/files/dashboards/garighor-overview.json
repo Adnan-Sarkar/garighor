@@ -11,7 +11,7 @@
   "graphTooltip": 1,
   "refresh": "30s",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "fiscalYearStartMonth": 0,
   "liveNow": false,
   "time": {
@@ -46,63 +46,28 @@
         "h": 3
       },
       "options": {
-        "mode": "markdown",
-        "content": "#### GariGhor parking site, live overview\nEverything on this page updates every 30 seconds and shows **today so far, in Dhaka time**. Colours mean the same everywhere: <span style=\"color:#2E9E6B\">**green**</span> is normal, <span style=\"color:#E0A526\">**amber**</span> needs attention, <span style=\"color:#D9534F\">**red**</span> needs action. Hover the **i** next to any title to read what it means.",
+        "mode": "html",
         "code": {
-          "language": "markdown",
+          "language": "html",
           "showLineNumbers": false,
           "showMiniMap": false
-        }
+        },
+        "content": "<div style=\"height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center\"><div style=\"font-size:24px;font-weight:600\">GariGhor Parking Site</div><div style=\"font-size:14px;opacity:0.85;margin-top:4px\">Live overview, today so far in Dhaka time, updated every 30 seconds. <span style=\"color:#2E9E6B;font-weight:600\">Green</span> is normal, <span style=\"color:#E0A526;font-weight:600\">amber</span> needs attention, <span style=\"color:#D9534F;font-weight:600\">red</span> needs action. Hover the <b>i</b> on any box to read what it means.</div></div>"
       }
     },
     {
       "id": 2,
-      "type": "row",
-      "title": "1 · At a glance",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 3,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 3,
-      "type": "text",
-      "title": "",
-      "transparent": true,
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 24,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "_The few numbers that answer: is the site working, how busy is it, and how is the day going?_",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
-        }
-      }
-    },
-    {
-      "id": 4,
       "type": "stat",
-      "title": "Site status",
-      "description": "One sentence for the whole site. It turns amber when more than 5% of requests fail, and red when a part of the site has stopped. An alert email goes out if it stays that way.",
+      "title": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 6,
-        "w": 10,
-        "h": 5
+        "y": 3,
+        "w": 24,
+        "h": 2
       },
       "targets": [
         {
@@ -110,7 +75,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "clamp_max(((5 - (count(count by (app) (up{job=\"apps\"} == 1)) or vector(0))) > bool 0) * 2 + ((sum(rate(http_requests_total{job=\"apps\", route!~\"/health|/ready|/metrics\", status=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"apps\", route!~\"/health|/ready|/metrics\"}[5m]))) > bool 0.05 or vector(0)), 2)",
+          "expr": "vector(1)",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -119,58 +84,22 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "displayName": "1 · Overview",
           "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#2E9E6B",
-                "value": null
-              },
-              {
-                "color": "#E0A526",
-                "value": 1
-              },
-              {
-                "color": "#D9534F",
-                "value": 2
-              }
-            ]
+            "mode": "fixed",
+            "fixedColor": "#1E5F74"
           },
           "mappings": [
             {
               "type": "value",
               "options": {
-                "0": {
-                  "text": "All parts of the parking site are working normally",
-                  "index": 0
-                },
                 "1": {
-                  "text": "Working, but some requests are failing",
-                  "index": 1
-                },
-                "2": {
-                  "text": "A part of the site has stopped",
-                  "index": 2
-                }
-              }
-            },
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No data yet",
-                  "color": "#7A8699",
-                  "index": 9
+                  "text": "Is the site working, how busy is it, and how is the day going",
+                  "index": 0
                 }
               }
             }
-          ],
-          "noValue": "No data yet"
+          ]
         },
         "overrides": []
       },
@@ -182,122 +111,33 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
+        "colorMode": "background_solid",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value",
-        "orientation": "auto",
-        "wideLayout": true,
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 20
+          "titleSize": 19,
+          "valueSize": 13
         }
       }
     },
     {
-      "id": 5,
-      "type": "stat",
-      "title": "Free spaces now",
-      "description": "Parking spaces a new car can use right now.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 10,
-        "y": 6,
-        "w": 5,
-        "h": 5
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max(parking_spaces_free)",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#D9534F",
-                "value": null
-              },
-              {
-                "color": "#E0A526",
-                "value": 1
-              },
-              {
-                "color": "#2E9E6B",
-                "value": 5
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No data yet",
-                  "color": "#7A8699",
-                  "index": 9
-                }
-              }
-            }
-          ],
-          "noValue": "No data yet"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 28
-        }
-      }
-    },
-    {
-      "id": 6,
+      "id": 3,
       "type": "gauge",
-      "title": "Spaces in use",
+      "title": "Parking occupancy",
       "description": "How full the site is. Amber from 80%, red from 95%.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 15,
-        "y": 6,
+        "x": 0,
+        "y": 5,
         "w": 4,
-        "h": 5
+        "h": 6
       },
       "targets": [
         {
@@ -356,25 +196,24 @@
         "minVizWidth": 75,
         "sizing": "auto",
         "text": {
-          "titleSize": 12,
-          "valueSize": 26
+          "valueSize": 30
         }
       }
     },
     {
-      "id": 7,
-      "type": "stat",
-      "title": "Service level today",
-      "description": "Share of today's check-ins and check-outs that worked and took less than 1 second. The goal is 99.5%.",
+      "id": 4,
+      "type": "gauge",
+      "title": "Check-in/out success",
+      "description": "Share of today's check-ins and check-outs that worked in under 1 second. Goal: 99.5%. The dial starts at 90%.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 19,
-        "y": 6,
-        "w": 5,
-        "h": 5
+        "x": 4,
+        "y": 5,
+        "w": 4,
+        "h": 6
       },
       "targets": [
         {
@@ -392,6 +231,10 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
+          "min": 0.9,
+          "max": 1,
+          "decimals": 2,
+          "noValue": "No traffic",
           "color": {
             "mode": "thresholds"
           },
@@ -411,22 +254,7 @@
                 "value": 0.995
               }
             ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No gate traffic yet",
-                  "color": "#7A8699",
-                  "index": 9
-                }
-              }
-            }
-          ],
-          "noValue": "No gate traffic yet",
-          "decimals": 2
+          }
         },
         "overrides": []
       },
@@ -438,24 +266,321 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto",
         "text": {
-          "titleSize": 12,
-          "valueSize": 28
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "gauge",
+      "title": "App services online",
+      "description": "Share of the 5 app services (accounts, parking spaces, check-in/out, fees, receipt emails) that answer now. Below 100% means one has stopped.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(count(count by (app) (up{job=\"apps\"} == 1)) or vector(0)) / 5",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "noValue": "No data yet",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 0.99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto",
+        "text": {
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "gauge",
+      "title": "Response time",
+      "description": "19 in 20 check-ins and check-outs in the last 5 minutes were faster than this. Goal: under 1 second.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[5m])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 2,
+          "decimals": 0,
+          "noValue": "No traffic",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 0.5
+              },
+              {
+                "color": "#D9534F",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto",
+        "text": {
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "gauge",
+      "title": "CPU usage",
+      "description": "CPU time used by the 5 app services together, as a share of one core (5-minute average).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(process_cpu_seconds_total{job=\"apps\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 1,
+          "noValue": "No data yet",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 0.3
+              },
+              {
+                "color": "#D9534F",
+                "value": 0.6
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto",
+        "text": {
+          "valueSize": 30
         }
       }
     },
     {
       "id": 8,
+      "type": "gauge",
+      "title": "Emails delivered",
+      "description": "Share of today's receipt emails that reached the mail server. The rest were given up after 5 tries.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 5,
+        "w": 4,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(notifier_receipts_sent_total[$__range])) / (sum(increase(notifier_receipts_sent_total[$__range])) + (sum(increase(notifier_receipts_dead_total[$__range])) or vector(0)))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "noValue": "None yet",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 0.9
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 0.99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdLabels": false,
+        "showThresholdMarkers": true,
+        "minVizHeight": 75,
+        "minVizWidth": 75,
+        "sizing": "auto",
+        "text": {
+          "valueSize": 30
+        }
+      }
+    },
+    {
+      "id": 9,
       "type": "stat",
-      "title": "Cars in today",
-      "description": "Cars that checked in at the gate since midnight.",
+      "title": "Site status",
+      "description": "Green: every service works. Amber: more than 5% of requests fail. Red: a service has stopped. An alert email goes out if it lasts.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -463,8 +588,202 @@
       "gridPos": {
         "x": 0,
         "y": 11,
-        "w": 6,
-        "h": 4
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "clamp_max(((5 - (count(count by (app) (up{job=\"apps\"} == 1)) or vector(0))) > bool 0) * 2 + ((sum(rate(http_requests_total{job=\"apps\", route!~\"/health|/ready|/metrics\", status=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"apps\", route!~\"/health|/ready|/metrics\"}[5m]))) > bool 0.05 or vector(0)), 2)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              },
+              {
+                "color": "#D9534F",
+                "value": 2
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "All normal",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Some failing",
+                  "index": 1
+                },
+                "2": {
+                  "text": "Service stopped",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 22
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Free spaces now",
+      "description": "Parking spaces a new car can use right now. The line shows the last part of the day.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 11,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(parking_spaces_free)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              },
+              {
+                "color": "#0E7C86",
+                "value": 5
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "Cars in today",
+      "description": "Cars that checked in since midnight.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 11,
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
@@ -475,8 +794,7 @@
           "expr": "round(sum(increase(parking_visits_total{action=\"check_in\"}[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "instant": true,
-          "range": false
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -489,7 +807,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#3B7DD8",
+                "color": "#1F60C4",
                 "value": null
               }
             ]
@@ -507,33 +825,33 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 28
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 9,
+      "id": 12,
       "type": "stat",
       "title": "Cars out today",
-      "description": "Cars that checked out and paid since midnight.",
+      "description": "Cars that checked out since midnight.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 6,
+        "x": 12,
         "y": 11,
-        "w": 6,
-        "h": 4
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
@@ -544,8 +862,7 @@
           "expr": "round(sum(increase(parking_visits_total{action=\"check_out\"}[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "instant": true,
-          "range": false
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -558,7 +875,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#3B7DD8",
+                "color": "#3F51B5",
                 "value": null
               }
             ]
@@ -576,33 +893,33 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 28
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 10,
+      "id": 13,
       "type": "stat",
-      "title": "Fees charged today",
-      "description": "Parking fees calculated at check-out since midnight, in Bangladeshi taka. Cash is collected at the gate.",
+      "title": "Fees today",
+      "description": "Fees calculated at check-out since midnight, in taka. Cash is collected at the gate.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
+        "x": 16,
         "y": 11,
-        "w": 6,
-        "h": 4
+        "w": 4,
+        "h": 5
       },
       "targets": [
         {
@@ -613,8 +930,7 @@
           "expr": "round(sum(increase(parking_revenue_total[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "instant": true,
-          "range": false
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -627,7 +943,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#7E63C9",
+                "color": "#7B3FA0",
                 "value": null
               }
             ]
@@ -645,31 +961,168 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 28
+          "titleSize": 16,
+          "valueSize": 30
         }
       }
     },
     {
-      "id": 11,
+      "id": 14,
       "type": "stat",
-      "title": "Receipts emailed today",
-      "description": "Receipt emails sent to drivers who gave an email address.",
+      "title": "Receipts emailed",
+      "description": "Receipt emails sent today to drivers who gave an email address.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
+        "x": 20,
         "y": 11,
+        "w": 4,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(notifier_receipts_sent_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#B5531A",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "2 · Traffic",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2B4C8C"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Cars arriving and leaving through the day, and the spaces left",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 19,
+          "valueSize": 13
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Cars parked now",
+      "description": "Cars inside the site right now.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
         "w": 6,
         "h": 4
       },
@@ -679,7 +1132,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "round(sum(increase(notifier_receipts_sent_total[$__range])))",
+          "expr": "max(parking_spaces_capacity) - max(parking_spaces_free)",
           "refId": "A",
           "legendFormat": "__auto",
           "instant": true,
@@ -696,7 +1149,87 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#1F8A8A",
+                "color": "#1F60C4",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Check-ins, last hour",
+      "description": "Cars that entered in the last 60 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(parking_visits_total{action=\"check_in\"}[1h])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0E7C86",
                 "value": null
               }
             ]
@@ -714,66 +1247,181 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 28
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 12,
-      "type": "row",
-      "title": "2 · Cars coming and going",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 15,
-        "w": 24,
-        "h": 1
+      "id": 18,
+      "type": "stat",
+      "title": "Check-outs, last hour",
+      "description": "Cars that left in the last 60 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
       },
-      "panels": []
-    },
-    {
-      "id": 13,
-      "type": "text",
-      "title": "",
-      "transparent": true,
       "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 24,
-        "h": 2
+        "x": 12,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(parking_visits_total{action=\"check_out\"}[1h])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#7B3FA0",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
       },
       "options": {
-        "mode": "markdown",
-        "content": "_How busy the gate is through the day, and how many spaces are left._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 14,
+      "id": 19,
+      "type": "stat",
+      "title": "Total spaces",
+      "description": "All parking spaces on the site.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 18,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(parking_spaces_capacity)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3F51B5",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 20,
       "type": "timeseries",
       "title": "Cars in and out, every 15 minutes",
-      "description": "Each bar counts the cars that entered (in) or left (out) during 15 minutes.",
+      "description": "Each bar counts the cars that entered or left during 15 minutes.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
-        "w": 14,
+        "y": 22,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -884,18 +1532,18 @@
       "interval": "15m"
     },
     {
-      "id": 15,
+      "id": 21,
       "type": "timeseries",
       "title": "Free spaces through the day",
-      "description": "The line falls as cars arrive and rises as they leave. The dashed line is the total number of spaces.",
+      "description": "Falls as cars arrive, rises as they leave. The dashed line is the total.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 14,
-        "y": 18,
-        "w": 10,
+        "x": 12,
+        "y": 22,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -926,7 +1574,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -1007,7 +1655,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#7A8699"
+                  "fixedColor": "#8A94A6"
                 }
               }
             ]
@@ -1027,41 +1675,662 @@
       }
     },
     {
-      "id": 16,
-      "type": "row",
-      "title": "3 · Money and receipts",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 26,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 17,
-      "type": "text",
+      "id": 22,
+      "type": "stat",
       "title": "",
-      "transparent": true,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 30,
         "w": 24,
         "h": 2
       },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "3 · Revenue and receipts",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5A3E85"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Fees calculated at check-out, and the receipt emails sent to drivers",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
       "options": {
-        "mode": "markdown",
-        "content": "_Fees calculated at check-out, and whether drivers receive their receipt emails._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 19,
+          "valueSize": 13
         }
       }
     },
     {
-      "id": 18,
+      "id": 23,
+      "type": "stat",
+      "title": "Average fee per visit",
+      "description": "Today's fees divided by today's invoices.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(increase(parking_revenue_total[$__range])) / sum(increase(parking_invoices_total[$__range]))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: BDT",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1F60C4",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Invoices today",
+      "description": "Invoices created at check-out since midnight.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 32,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(parking_invoices_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0E7C86",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "Fees, last hour",
+      "description": "Taka charged in the last 60 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(parking_revenue_total[1h])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: BDT",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#7B3FA0",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 26,
+      "type": "stat",
+      "title": "Receipts waiting",
+      "description": "Receipts not yet emailed. A few for a moment is normal; a number that stays up means emails are stuck.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 32,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(max(parking_invoice_events_pending) or vector(0)) + (sum(notifier_receipts_pending) or vector(0))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              },
+              {
+                "color": "#D9534F",
+                "value": 10
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 27,
+      "type": "stat",
+      "title": "Receipts sent today",
+      "description": "Receipt emails handed to the mail server.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(notifier_receipts_sent_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1F60C4",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 28,
+      "type": "stat",
+      "title": "Failed send attempts",
+      "description": "Tries that failed today. The worker retries by itself.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(notifier_send_failures_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 29,
+      "type": "stat",
+      "title": "Receipts given up",
+      "description": "Receipts dropped after 5 tries today; each is a driver without an email.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(notifier_receipts_dead_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#D9534F",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "Already sent, skipped",
+      "description": "Repeated events skipped because the receipt was already sent, so no driver gets two.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 36,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(notifier_receipts_skipped_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3F51B5",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 31,
       "type": "timeseries",
       "title": "Fees charged, every 15 minutes",
       "description": "Taka charged at check-out in each 15 minutes.",
@@ -1071,7 +2340,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 29,
+        "y": 40,
         "w": 12,
         "h": 8
       },
@@ -1158,19 +2427,19 @@
       "interval": "15m"
     },
     {
-      "id": 19,
-      "type": "stat",
-      "title": "Average fee per visit",
-      "description": "Today's fees divided by today's invoices.",
+      "id": 32,
+      "type": "timeseries",
+      "title": "Receipt emails, every 15 minutes",
+      "description": "Emails sent and failed tries in each 15 minutes.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 12,
-        "y": 29,
-        "w": 4,
-        "h": 4
+        "y": 40,
+        "w": 12,
+        "h": 8
       },
       "targets": [
         {
@@ -1178,488 +2447,190 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(parking_revenue_total[$__range])) / sum(increase(parking_invoices_total[$__range]))",
+          "expr": "round(sum(increase(notifier_receipts_sent_total[15m])))",
           "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
+          "legendFormat": "Sent",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(notifier_send_failures_total[15m])))",
+          "refId": "B",
+          "legendFormat": "Failed tries",
+          "range": true
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix: BDT",
-          "color": {
-            "mode": "thresholds"
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 2,
+            "fillOpacity": 70,
+            "gradientMode": "opacity",
+            "lineInterpolation": "smooth",
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisBorderShow": false,
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "pointSize": 4,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
           },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "No data yet",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "#7E63C9",
+                "color": "#2E9E6B",
                 "value": null
               }
             ]
           },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No data yet",
-                  "color": "#7A8699",
-                  "index": 9
-                }
-              }
-            }
-          ],
-          "noValue": "No data yet",
+          "min": 0,
           "decimals": 0
         },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 24
-        }
-      }
-    },
-    {
-      "id": 20,
-      "type": "stat",
-      "title": "Invoices today",
-      "description": "Invoices created at check-out since midnight.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 29,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(sum(increase(parking_invoices_total[$__range])))",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sent"
+            },
+            "properties": [
               {
-                "color": "#7E63C9",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [],
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 24
-        }
-      }
-    },
-    {
-      "id": 21,
-      "type": "stat",
-      "title": "Receipts waiting",
-      "description": "Receipts not yet emailed. A few for a moment is normal; a number that stays up means emails are stuck.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 20,
-        "y": 29,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "(max(parking_invoice_events_pending) or vector(0)) + (sum(notifier_receipts_pending) or vector(0))",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#2E9E6B",
-                "value": null
-              },
-              {
-                "color": "#E0A526",
-                "value": 1
-              },
-              {
-                "color": "#D9534F",
-                "value": 10
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No data yet",
-                  "color": "#7A8699",
-                  "index": 9
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2E9E6B"
                 }
               }
-            }
-          ],
-          "noValue": "No data yet"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 24
-        }
-      }
-    },
-    {
-      "id": 22,
-      "type": "stat",
-      "title": "Receipts sent today",
-      "description": "Receipt emails delivered to the mail server.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(sum(increase(notifier_receipts_sent_total[$__range])))",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#2E9E6B",
-                "value": null
-              }
             ]
           },
-          "mappings": [],
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 24
-        }
-      }
-    },
-    {
-      "id": 23,
-      "type": "stat",
-      "title": "Failed send attempts",
-      "description": "Tries that failed today. The worker tries again by itself, so this alone is not a problem.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(sum(increase(notifier_send_failures_total[$__range])))",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed tries"
+            },
+            "properties": [
               {
-                "color": "#2E9E6B",
-                "value": null
-              },
-              {
-                "color": "#E0A526",
-                "value": 1
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E0A526"
+                }
               }
             ]
-          },
-          "mappings": [],
-          "noValue": "0"
-        },
-        "overrides": []
+          }
+        ]
       },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
         },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 24
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
-      }
+      },
+      "interval": "15m"
     },
     {
-      "id": 24,
+      "id": 33,
       "type": "stat",
-      "title": "Receipts given up",
-      "description": "Receipts dropped after 5 tries today. Each one is a driver who did not get an email.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 20,
-        "y": 33,
-        "w": 4,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(sum(increase(notifier_receipts_dead_total[$__range])))",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#2E9E6B",
-                "value": null
-              },
-              {
-                "color": "#D9534F",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [],
-          "noValue": "0"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 24
-        }
-      }
-    },
-    {
-      "id": 25,
-      "type": "row",
-      "title": "4 · Service level (the promise to customers)",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 37,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 26,
-      "type": "text",
       "title": "",
-      "transparent": true,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 48,
         "w": 24,
         "h": 2
       },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "4 · Service level objective (SLO)",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1F6B4F"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Goal: 99.5% of check-ins and check-outs succeed in under 1 second. The error budget is the 0.5% allowed to fail",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
       "options": {
-        "mode": "markdown",
-        "content": "_The goal: **99.5% of check-ins and check-outs work and take less than 1 second**. The error budget is the 0.5% that may go wrong; when it reaches 0%, the goal is missed._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 19,
+          "valueSize": 13
         }
       }
     },
     {
-      "id": 27,
+      "id": 34,
       "type": "stat",
-      "title": "Service level today",
-      "description": "Share of today's gate actions that worked in under 1 second.",
+      "title": "Check-in/out success today",
+      "description": "Share of today's check-ins and check-outs that worked in under 1 second.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 50,
         "w": 6,
-        "h": 6
+        "h": 4
       },
       "targets": [
         {
@@ -1670,8 +2641,7 @@
           "expr": "(sum(increase(http_request_duration_seconds_bucket{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\", le=~\"1|1.0\", status!~\"5..\"}[$__range])) / sum(increase(http_request_duration_seconds_count{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "instant": true,
-          "range": false
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -1703,14 +2673,14 @@
               "options": {
                 "match": "null+nan",
                 "result": {
-                  "text": "No gate traffic yet",
-                  "color": "#7A8699",
+                  "text": "No traffic yet",
+                  "color": "#8A94A6",
                   "index": 9
                 }
               }
             }
           ],
-          "noValue": "No gate traffic yet",
+          "noValue": "No traffic yet",
           "decimals": 2
         },
         "overrides": []
@@ -1723,33 +2693,33 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 32
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 28,
+      "id": 35,
       "type": "stat",
       "title": "Error budget left today",
-      "description": "100% means nothing has gone wrong today. 0% means the 0.5% allowance is used up.",
+      "description": "100% means nothing went wrong today; 0% means the 0.5% allowance is used up; below 0% the goal is missed.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 6,
-        "y": 40,
+        "y": 50,
         "w": 6,
-        "h": 6
+        "h": 4
       },
       "targets": [
         {
@@ -1760,8 +2730,7 @@
           "expr": "1 - (1 - (sum(increase(http_request_duration_seconds_bucket{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\", le=~\"1|1.0\", status!~\"5..\"}[$__range])) / sum(increase(http_request_duration_seconds_count{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[$__range])))) / 0.005",
           "refId": "A",
           "legendFormat": "__auto",
-          "instant": true,
-          "range": false
+          "range": true
         }
       ],
       "fieldConfig": {
@@ -1793,14 +2762,14 @@
               "options": {
                 "match": "null+nan",
                 "result": {
-                  "text": "No gate traffic yet",
-                  "color": "#7A8699",
+                  "text": "No traffic yet",
+                  "color": "#8A94A6",
                   "index": 9
                 }
               }
             }
           ],
-          "noValue": "No gate traffic yet",
+          "noValue": "No traffic yet",
           "decimals": 0
         },
         "overrides": []
@@ -1813,33 +2782,195 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
-        "graphMode": "none",
+        "colorMode": "background",
+        "graphMode": "area",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 32
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 29,
-      "type": "timeseries",
-      "title": "Service level, every 15 minutes",
-      "description": "Share of gate actions in each 15 minutes that worked in under 1 second. The dashed line is the 99.5% goal.",
+      "id": 36,
+      "type": "stat",
+      "title": "Check-in/out response time",
+      "description": "19 in 20 check-ins and check-outs in the last 5 minutes were faster than this. Goal: under 1 second.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 12,
-        "y": 40,
-        "w": 12,
-        "h": 6
+        "y": 50,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[5m])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 0.5
+              },
+              {
+                "color": "#D9534F",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No traffic yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No traffic yet",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 37,
+      "type": "stat",
+      "title": "Failed check-ins/outs today",
+      "description": "Check-ins and check-outs that ended with a server error since midnight.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 50,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(http_requests_total{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\", status=~\"5..\"}[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#D9534F",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 38,
+      "type": "timeseries",
+      "title": "Service level, every 15 minutes",
+      "description": "Share of check-ins and check-outs in each 15 minutes that worked in under 1 second. Dashed line: the 99.5% goal.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 54,
+        "w": 8,
+        "h": 8
       },
       "targets": [
         {
@@ -1859,7 +2990,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -1929,19 +3060,19 @@
       "interval": "15m"
     },
     {
-      "id": 30,
+      "id": 39,
       "type": "timeseries",
-      "title": "Gate speed",
-      "description": "How long check-ins and check-outs take. Typical = half are faster than this; slowest 5% = 19 in 20 are faster. The goal is under 1 second.",
+      "title": "Check-in/out response time",
+      "description": "Typical: half are faster. Slowest 5%: 19 in 20 are faster. Goal: under 1 second.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 46,
-        "w": 12,
-        "h": 7
+        "x": 8,
+        "y": 54,
+        "w": 8,
+        "h": 8
       },
       "targets": [
         {
@@ -1971,7 +3102,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -2053,19 +3184,19 @@
       }
     },
     {
-      "id": 31,
+      "id": 40,
       "type": "timeseries",
-      "title": "Gate actions that failed",
-      "description": "Check-ins and check-outs that ended with a server error, every 15 minutes. Should stay at 0.",
+      "title": "Failed check-ins/outs, every 15 minutes",
+      "description": "Should stay at 0.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 12,
-        "y": 46,
-        "w": 12,
-        "h": 7
+        "x": 16,
+        "y": 54,
+        "w": 8,
+        "h": 8
       },
       "targets": [
         {
@@ -2150,52 +3281,87 @@
       "interval": "15m"
     },
     {
-      "id": 32,
-      "type": "row",
-      "title": "5 · Health of each part",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 53,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 33,
-      "type": "text",
-      "title": "",
-      "transparent": true,
-      "gridPos": {
-        "x": 0,
-        "y": 54,
-        "w": 24,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "_The site is made of five parts that work together. Each runs in more than one copy on PROD, so one copy can stop without customers noticing._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
-        }
-      }
-    },
-    {
-      "id": 34,
+      "id": 41,
       "type": "stat",
-      "title": "Parts working now",
-      "description": "Working = at least one copy answers. Down = no copy answers, so that part of the site does not work.",
+      "title": "",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 62,
         "w": 24,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "5 · Service health",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#2F6B3A"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "The 5 app services of the site. On PROD each runs in two copies, so one copy can stop without customers noticing",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 19,
+          "valueSize": 13
+        }
+      }
+    },
+    {
+      "id": 42,
+      "type": "stat",
+      "title": "Accounts and sign-in",
+      "description": "Copies of accounts and sign-in that answer now. Down means no copy answers, so that service does not work.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -2206,58 +3372,14 @@
           },
           "expr": "count(up{job=\"apps\", app=\"users-api\"} == 1) or vector(0)",
           "refId": "A",
-          "legendFormat": "Accounts and sign-in",
-          "instant": true,
-          "range": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(up{job=\"apps\", app=\"spaces-api\"} == 1) or vector(0)",
-          "refId": "B",
-          "legendFormat": "Parking spaces",
-          "instant": true,
-          "range": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(up{job=\"apps\", app=\"sessions-api\"} == 1) or vector(0)",
-          "refId": "C",
-          "legendFormat": "Gate (check-in and check-out)",
-          "instant": true,
-          "range": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(up{job=\"apps\", app=\"billing-api\"} == 1) or vector(0)",
-          "refId": "D",
-          "legendFormat": "Fees and invoices",
-          "instant": true,
-          "range": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "count(up{job=\"apps\", app=\"notifier-worker\"} == 1) or vector(0)",
-          "refId": "E",
-          "legendFormat": "Receipt emails",
+          "legendFormat": "__auto",
           "instant": true,
           "range": false
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "none",
+          "unit": "suffix: copies working",
           "color": {
             "mode": "thresholds"
           },
@@ -2281,16 +3403,9 @@
                 "0": {
                   "text": "Down",
                   "index": 0
-                }
-              }
-            },
-            {
-              "type": "range",
-              "options": {
-                "from": 1,
-                "to": 100,
-                "result": {
-                  "text": "Working",
+                },
+                "1": {
+                  "text": "1 copy working",
                   "index": 1
                 }
               }
@@ -2301,7 +3416,7 @@
                 "match": "null+nan",
                 "result": {
                   "text": "No data yet",
-                  "color": "#7A8699",
+                  "color": "#8A94A6",
                   "index": 9
                 }
               }
@@ -2322,28 +3437,522 @@
         "colorMode": "background",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "value_and_name",
-        "orientation": "vertical",
+        "textMode": "value",
+        "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 16
+          "titleSize": 16,
+          "valueSize": 22
         }
       }
     },
     {
-      "id": 35,
+      "id": 43,
+      "type": "stat",
+      "title": "Parking spaces",
+      "description": "Copies of parking spaces that answer now. Down means no copy answers, so that service does not work.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 64,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(up{job=\"apps\", app=\"spaces-api\"} == 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: copies working",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1 copy working",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 22
+        }
+      }
+    },
+    {
+      "id": 44,
+      "type": "stat",
+      "title": "Check-in and check-out",
+      "description": "Copies of check-in and check-out that answer now. Down means no copy answers, so that service does not work.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 64,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(up{job=\"apps\", app=\"sessions-api\"} == 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: copies working",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1 copy working",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 22
+        }
+      }
+    },
+    {
+      "id": 45,
+      "type": "stat",
+      "title": "Fees and invoices",
+      "description": "Copies of fees and invoices that answer now. Down means no copy answers, so that service does not work.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 64,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(up{job=\"apps\", app=\"billing-api\"} == 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: copies working",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1 copy working",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 22
+        }
+      }
+    },
+    {
+      "id": 46,
+      "type": "stat",
+      "title": "Receipt emails",
+      "description": "Copies of receipt emails that answer now. Down means no copy answers, so that service does not work.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 64,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(up{job=\"apps\", app=\"notifier-worker\"} == 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: copies working",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Down",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1 copy working",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 22
+        }
+      }
+    },
+    {
+      "id": 47,
+      "type": "stat",
+      "title": "Monitoring",
+      "description": "The tools that collect numbers, send alert emails and draw this page.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 64,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(up{job=~\"prometheus|alertmanager|grafana\"} == 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: of 3 working",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#D9534F",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 2
+              },
+              {
+                "color": "#2E9E6B",
+                "value": 3
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "3": {
+                  "text": "All 3 working",
+                  "index": 0
+                },
+                "0": {
+                  "text": "Down",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 22
+        }
+      }
+    },
+    {
+      "id": 48,
       "type": "timeseries",
       "title": "Requests per minute",
-      "description": "How much work each part is doing.",
+      "description": "How much work each service is doing.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 60,
+        "y": 68,
         "w": 8,
         "h": 8
       },
@@ -2365,7 +3974,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -2431,7 +4040,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Gate (check-in and check-out)"
+                "value": "Check-in and check-out"
               }
             ]
           },
@@ -2474,7 +4083,7 @@
       }
     },
     {
-      "id": 36,
+      "id": 49,
       "type": "timeseries",
       "title": "Requests that failed",
       "description": "Share of requests that ended with a server error. Above 10% for 10 minutes sends an alert.",
@@ -2484,7 +4093,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 60,
+        "y": 68,
         "w": 8,
         "h": 8
       },
@@ -2506,7 +4115,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -2577,7 +4186,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Gate (check-in and check-out)"
+                "value": "Check-in and check-out"
               }
             ]
           },
@@ -2620,17 +4229,17 @@
       }
     },
     {
-      "id": 37,
+      "id": 50,
       "type": "timeseries",
       "title": "Response time (slowest 5%)",
-      "description": "19 in 20 requests to each part are faster than this.",
+      "description": "19 in 20 requests to each service are faster than this.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 16,
-        "y": 60,
+        "y": 68,
         "w": 8,
         "h": 8
       },
@@ -2652,7 +4261,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -2721,7 +4330,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Gate (check-in and check-out)"
+                "value": "Check-in and check-out"
               }
             ]
           },
@@ -2764,53 +4373,342 @@
       }
     },
     {
-      "id": 38,
-      "type": "row",
-      "title": "6 · How the parts work together",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 68,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 39,
-      "type": "text",
+      "id": 51,
+      "type": "stat",
       "title": "",
-      "transparent": true,
-      "gridPos": {
-        "x": 0,
-        "y": 69,
-        "w": 24,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "_The gate asks the spaces and billing parts before it lets a car in or out, and billing hands receipts to the email worker._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
-        }
-      }
-    },
-    {
-      "id": 40,
-      "type": "timeseries",
-      "title": "Calls between parts that failed",
-      "description": "Times the gate could not reach another part, even after one retry. Gate staff then see a clear error.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 71,
+        "y": 76,
+        "w": 24,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "6 · Service dependencies",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#7A5A1E"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "The check-in/out service asks the parking spaces and fees services before a car enters or leaves; fees hands receipts to the email service",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 19,
+          "valueSize": 13
+        }
+      }
+    },
+    {
+      "id": 52,
+      "type": "stat",
+      "title": "Failed calls between services today",
+      "description": "Times the check-in/out service could not reach another service, even after one retry.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 78,
         "w": 8,
-        "h": 7
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(parking_upstream_errors_total[$__range])))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              },
+              {
+                "color": "#D9534F",
+                "value": 10
+              }
+            ]
+          },
+          "mappings": [],
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 53,
+      "type": "stat",
+      "title": "Invoices waiting for the email queue",
+      "description": "Invoices with an email address not yet handed to the email worker.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 78,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(parking_invoice_events_pending)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              },
+              {
+                "color": "#D9534F",
+                "value": 10
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 54,
+      "type": "stat",
+      "title": "Receipts being worked on",
+      "description": "Receipts the email worker has picked up but not finished.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 78,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(notifier_receipts_pending)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 5
+              },
+              {
+                "color": "#D9534F",
+                "value": 20
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 55,
+      "type": "timeseries",
+      "title": "Failed calls between services, every 15 minutes",
+      "description": "Calls from the check-in/out service to another service that failed after one retry.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 82,
+        "w": 8,
+        "h": 8
       },
       "targets": [
         {
@@ -2896,7 +4794,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Gate (check-in and check-out)"
+                "value": "Check-in and check-out"
               }
             ]
           },
@@ -2940,19 +4838,19 @@
       "interval": "15m"
     },
     {
-      "id": 41,
+      "id": 56,
       "type": "timeseries",
       "title": "Invoices waiting for the email queue",
-      "description": "Invoices with an email address not yet handed to the email worker. Should return to 0 quickly.",
+      "description": "Should return to 0 quickly.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 8,
-        "y": 71,
+        "y": 82,
         "w": 8,
-        "h": 7
+        "h": 8
       },
       "targets": [
         {
@@ -2972,7 +4870,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -3036,19 +4934,19 @@
       }
     },
     {
-      "id": 42,
+      "id": 57,
       "type": "timeseries",
       "title": "Receipts being worked on",
-      "description": "Receipts the email worker has picked up but not finished.",
+      "description": "Picked up by the email worker but not finished.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 16,
-        "y": 71,
+        "y": 82,
         "w": 8,
-        "h": 7
+        "h": 8
       },
       "targets": [
         {
@@ -3068,7 +4966,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -3132,52 +5030,418 @@
       }
     },
     {
-      "id": 43,
-      "type": "row",
-      "title": "7 · Computer resources per part",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 78,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 44,
-      "type": "text",
+      "id": 58,
+      "type": "stat",
       "title": "",
-      "transparent": true,
-      "gridPos": {
-        "x": 0,
-        "y": 79,
-        "w": 24,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "_How much memory and processor time each part uses, and when each part last started._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
-        }
-      }
-    },
-    {
-      "id": 45,
-      "type": "timeseries",
-      "title": "Memory used",
-      "description": "Memory used by all copies of each part.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
         "x": 0,
-        "y": 81,
-        "w": 9,
+        "y": 90,
+        "w": 24,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "7 · Resource usage",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#3D4F6B"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Memory and CPU used by the app services, and when each one last started",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "wideLayout": false,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 19,
+          "valueSize": 13
+        }
+      }
+    },
+    {
+      "id": 59,
+      "type": "stat",
+      "title": "Memory usage, all services",
+      "description": "Memory used by every copy of the 5 app services together.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 92,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(process_resident_memory_bytes{job=\"apps\"})",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#1F60C4",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 60,
+      "type": "stat",
+      "title": "CPU usage, all services",
+      "description": "CPU time used by the 5 app services together, as a share of one core (5-minute average).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 92,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(process_cpu_seconds_total{job=\"apps\"}[5m]))",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 0.3
+              },
+              {
+                "color": "#D9534F",
+                "value": 0.6
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 61,
+      "type": "stat",
+      "title": "Service copies running",
+      "description": "Copies of the 5 app services that answer right now.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 92,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(up{job=\"apps\"} == 1) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#7B3FA0",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 62,
+      "type": "stat",
+      "title": "Service copies started",
+      "description": "Copies that started within the shown time range: releases, crashes and killed pods.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 92,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(time() - process_start_time_seconds{job=\"apps\"} < $__range_s) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3F51B5",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 63,
+      "type": "timeseries",
+      "title": "Memory usage per service",
+      "description": "Memory used by all copies of each service.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 96,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -3198,7 +5462,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -3263,7 +5527,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Gate (check-in and check-out)"
+                "value": "Check-in and check-out"
               }
             ]
           },
@@ -3306,18 +5570,18 @@
       }
     },
     {
-      "id": 46,
+      "id": 64,
       "type": "timeseries",
-      "title": "Processor used",
-      "description": "Share of one processor core used by all copies of each part.",
+      "title": "CPU usage per service",
+      "description": "Share of one processor core used by all copies of each service.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 9,
-        "y": 81,
-        "w": 9,
+        "x": 12,
+        "y": 96,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -3338,7 +5602,7 @@
           "custom": {
             "drawStyle": "line",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
             "lineInterpolation": "smooth",
             "showPoints": "never",
@@ -3404,7 +5668,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Gate (check-in and check-out)"
+                "value": "Check-in and check-out"
               }
             ]
           },
@@ -3447,19 +5711,19 @@
       }
     },
     {
-      "id": 47,
+      "id": 65,
       "type": "stat",
-      "title": "Running since",
-      "description": "When the newest copy of each part started. A recent time outside a release means a copy stopped and was replaced.",
+      "title": "Accounts started",
+      "description": "When the newest copy of accounts and sign-in started.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
-        "y": 81,
-        "w": 6,
-        "h": 8
+        "x": 0,
+        "y": 104,
+        "w": 4,
+        "h": 3
       },
       "targets": [
         {
@@ -3467,9 +5731,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (app) (process_start_time_seconds{job=\"apps\"}) * 1000",
+          "expr": "max(process_start_time_seconds{job=\"apps\", app=\"users-api\"}) * 1000",
           "refId": "A",
-          "legendFormat": "{{app}}",
+          "legendFormat": "__auto",
           "instant": true,
           "range": false
         }
@@ -3484,7 +5748,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "#7A8699",
+                "color": "#1F60C4",
                 "value": null
               }
             ]
@@ -3496,7 +5760,7 @@
                 "match": "null+nan",
                 "result": {
                   "text": "No data yet",
-                  "color": "#7A8699",
+                  "color": "#8A94A6",
                   "index": 9
                 }
               }
@@ -3504,68 +5768,7 @@
           ],
           "noValue": "No data yet"
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "users-api"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Accounts and sign-in"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "spaces-api"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Parking spaces"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "sessions-api"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Gate (check-in and check-out)"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "billing-api"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Fees and invoices"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "notifier-worker"
-            },
-            "properties": [
-              {
-                "id": "displayName",
-                "value": "Receipt emails"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "reduceOptions": {
@@ -3575,55 +5778,495 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 18
+        }
+      }
+    },
+    {
+      "id": 66,
+      "type": "stat",
+      "title": "Spaces started",
+      "description": "When the newest copy of parking spaces started.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 104,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(process_start_time_seconds{job=\"apps\", app=\"spaces-api\"}) * 1000",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#0E7C86",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 18
+        }
+      }
+    },
+    {
+      "id": 67,
+      "type": "stat",
+      "title": "Check-in/out started",
+      "description": "When the newest copy of check-in and check-out started.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 104,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(process_start_time_seconds{job=\"apps\", app=\"sessions-api\"}) * 1000",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#7B3FA0",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 18
+        }
+      }
+    },
+    {
+      "id": 68,
+      "type": "stat",
+      "title": "Billing started",
+      "description": "When the newest copy of fees and invoices started.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 104,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(process_start_time_seconds{job=\"apps\", app=\"billing-api\"}) * 1000",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3F51B5",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 18
+        }
+      }
+    },
+    {
+      "id": 69,
+      "type": "stat",
+      "title": "Receipts started",
+      "description": "When the newest copy of receipt emails started.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 104,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(process_start_time_seconds{job=\"apps\", app=\"notifier-worker\"}) * 1000",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2B6F9E",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 18
+        }
+      }
+    },
+    {
+      "id": 70,
+      "type": "stat",
+      "title": "Monitoring started",
+      "description": "When Prometheus, which collects the numbers, last started.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 104,
+        "w": 4,
+        "h": 3
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(process_start_time_seconds{job=\"prometheus\"}) * 1000",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#5B4FA8",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 18
+        }
+      }
+    },
+    {
+      "id": 71,
+      "type": "stat",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 107,
+        "w": 24,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "displayName": "8 · Alerts and monitoring",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#7A2E3A"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Alerts are checked every 30 seconds and emailed to the owner. If the whole server stops, AWS alarms send the email instead",
+                  "index": 0
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background_solid",
         "graphMode": "none",
         "justifyMode": "center",
         "textMode": "value_and_name",
         "orientation": "horizontal",
-        "wideLayout": true,
+        "wideLayout": false,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 14
+          "titleSize": 19,
+          "valueSize": 13
         }
       }
     },
     {
-      "id": 48,
-      "type": "row",
-      "title": "8 · Alerts and monitoring",
-      "collapsed": false,
-      "gridPos": {
-        "x": 0,
-        "y": 89,
-        "w": 24,
-        "h": 1
-      },
-      "panels": []
-    },
-    {
-      "id": 49,
-      "type": "text",
-      "title": "",
-      "transparent": true,
-      "gridPos": {
-        "x": 0,
-        "y": 90,
-        "w": 24,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "_Alerts are checked every 30 seconds and emailed to the owner. If the whole server stops, AWS checks it from outside and sends the email instead._",
-        "code": {
-          "language": "markdown",
-          "showLineNumbers": false,
-          "showMiniMap": false
-        }
-      }
-    },
-    {
-      "id": 50,
+      "id": 72,
       "type": "stat",
       "title": "Alerts active now",
       "description": "Problems happening right now. 0 is normal.",
@@ -3633,9 +6276,9 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 92,
-        "w": 5,
-        "h": 7
+        "y": 109,
+        "w": 6,
+        "h": 4
       },
       "targets": [
         {
@@ -3676,7 +6319,7 @@
                 "match": "null+nan",
                 "result": {
                   "text": "No data yet",
-                  "color": "#7A8699",
+                  "color": "#8A94A6",
                   "index": 9
                 }
               }
@@ -3694,32 +6337,282 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "value",
+        "colorMode": "background",
         "graphMode": "none",
         "justifyMode": "center",
-        "textMode": "auto",
+        "textMode": "value",
         "orientation": "auto",
         "wideLayout": true,
         "showPercentChange": false,
         "text": {
-          "titleSize": 12,
-          "valueSize": 32
+          "titleSize": 16,
+          "valueSize": 36
         }
       }
     },
     {
-      "id": 51,
-      "type": "table",
-      "title": "Active alerts",
-      "description": "Each line is one problem that is happening now, with how serious it is.",
+      "id": 73,
+      "type": "stat",
+      "title": "Critical alerts",
+      "description": "Active alerts that need action now.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 5,
-        "y": 92,
-        "w": 11,
+        "x": 6,
+        "y": 109,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\", severity=\"critical\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#D9534F",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 74,
+      "type": "stat",
+      "title": "Warnings",
+      "description": "Active alerts that need attention.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 109,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(ALERTS{alertstate=\"firing\", severity=\"warning\"}) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#2E9E6B",
+                "value": null
+              },
+              {
+                "color": "#E0A526",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 75,
+      "type": "stat",
+      "title": "Alert emails sent today",
+      "description": "Alert and all-clear emails handed to AWS SNS today.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 109,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(sum(increase(alertmanager_notifications_total{integration=\"sns\"}[$__range]))) or vector(0)",
+          "refId": "A",
+          "legendFormat": "__auto",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#3F51B5",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data yet",
+                  "color": "#8A94A6",
+                  "index": 9
+                }
+              }
+            }
+          ],
+          "noValue": "No data yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "textMode": "value",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false,
+        "text": {
+          "titleSize": 16,
+          "valueSize": 36
+        }
+      }
+    },
+    {
+      "id": 76,
+      "type": "table",
+      "title": "Active alerts",
+      "description": "Each line is one problem happening now, with how serious it is.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 113,
+        "w": 24,
         "h": 7
       },
       "targets": [
@@ -3760,11 +6653,11 @@
                     "type": "value",
                     "options": {
                       "PartDown": {
-                        "text": "A part of the site is down",
+                        "text": "A service of the site is down",
                         "index": 0
                       },
                       "PartRestarted": {
-                        "text": "A copy of a part restarted",
+                        "text": "A copy of a service restarted",
                         "index": 1
                       },
                       "TargetDown": {
@@ -3784,7 +6677,7 @@
                         "index": 5
                       },
                       "PartErrorsHigh": {
-                        "text": "A part answers with errors",
+                        "text": "A service answers with errors",
                         "index": 6
                       },
                       "ParkingFull": {
@@ -3830,7 +6723,7 @@
                         "index": 1
                       },
                       "sessions-api": {
-                        "text": "Gate (check-in and check-out)",
+                        "text": "Check-in and check-out",
                         "index": 2
                       },
                       "billing-api": {
@@ -3885,7 +6778,7 @@
       },
       "options": {
         "showHeader": true,
-        "cellHeight": "sm",
+        "cellHeight": "md",
         "footer": {
           "show": false,
           "reducer": [
@@ -3921,207 +6814,6 @@
           }
         }
       ]
-    },
-    {
-      "id": 52,
-      "type": "stat",
-      "title": "Alert emails sent today",
-      "description": "Alert and all-clear emails handed to AWS SNS today.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 92,
-        "w": 4,
-        "h": 7
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(sum(increase(alertmanager_notifications_total{integration=\"sns\"}[$__range]))) or vector(0)",
-          "refId": "A",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#1F8A8A",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No data yet",
-                  "color": "#7A8699",
-                  "index": 9
-                }
-              }
-            }
-          ],
-          "noValue": "No data yet"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "auto",
-        "orientation": "auto",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 28
-        }
-      }
-    },
-    {
-      "id": 53,
-      "type": "stat",
-      "title": "Monitoring tools",
-      "description": "The tools that collect numbers, send alerts and draw this page.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 20,
-        "y": 92,
-        "w": 4,
-        "h": 7
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "up{job=\"prometheus\"}",
-          "refId": "A",
-          "legendFormat": "Collector",
-          "instant": true,
-          "range": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "up{job=\"alertmanager\"}",
-          "refId": "B",
-          "legendFormat": "Alert sender",
-          "instant": true,
-          "range": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "up{job=\"grafana\"}",
-          "refId": "C",
-          "legendFormat": "Dashboards",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#D9534F",
-                "value": null
-              },
-              {
-                "color": "#2E9E6B",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "Down",
-                  "index": 0
-                },
-                "1": {
-                  "text": "Working",
-                  "index": 1
-                }
-              }
-            },
-            {
-              "type": "special",
-              "options": {
-                "match": "null+nan",
-                "result": {
-                  "text": "No data yet",
-                  "color": "#7A8699",
-                  "index": 9
-                }
-              }
-            }
-          ],
-          "noValue": "No data yet"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "value_and_name",
-        "orientation": "horizontal",
-        "wideLayout": true,
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 12,
-          "valueSize": 14
-        }
-      }
     }
   ]
 }
