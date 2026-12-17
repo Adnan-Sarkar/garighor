@@ -1,0 +1,114 @@
+{{- /*
+Daily data export (spec section 13). Every working day at 18:00, the first
+container saves the visits and invoices changed since the last export (by
+updated_at, Dhaka time) as CSV files, in a read-only database session. The
+second container copies them to the raw data bucket in S3. Each file name
+carries the run time and an existing file is never replaced, so raw data is
+never changed. Rows may appear in two files; silver keeps one per id.
+PROD only: the DEV VM has no AWS role (values-prod.yaml turns it on).
+*/}}
+{{- if .Values.export.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: export
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "export") | nindent 4 }}
+# Host network on purpose: it is the only way to reach the server role's AWS key
+# (see hostNetwork below). Same reason as the backup job, accepted in ADR 0006.
+#trivy:ignore:KSV-0009
+spec:
+  schedule: {{ .Values.export.schedule | quote }}
+  timeZone: {{ .Values.siteTimezone }}
+  concurrencyPolicy: Forbid
+  # An export missed while the server was stopped is skipped, not run late
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            {{- include "garighor.podLabels" (dict "root" $ "name" "export") | nindent 12 }}
+        spec:
+          {{- include "garighor.podSecurity" (dict "user" 70 "group" 70) | nindent 10 }}
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: {{ .Values.image.pullSecret }}
+          initContainers:
+            # 1. Save the rows changed since 18:00 on the previous working day
+            #    (Friday for a Monday run) to /export/<entity>.csv
+            - name: extract
+              image: {{ include "garighor.image" (dict "root" $ "name" "postgres") }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e
+                  run="psql --host postgres --username postgres -v ON_ERROR_STOP=1 --no-align --tuples-only"
+                  $run --dbname sessions_db -c "SELECT to_char(now(), 'YYYY-MM-DD HH24MI')" > /export/run
+                  read -r day hhmm < /export/run
+                  start="DATE '$day' - CASE WHEN extract(isodow FROM DATE '$day') = 1 THEN 3 ELSE 1 END + TIME '18:00'"
+                  end="DATE '$day' + TIME '${hhmm%??}:${hhmm#??}'"
+                  window="updated_at >= $start AND updated_at < $end"
+                  $run --dbname sessions_db \
+                    -c "\copy (SELECT id, plate, email, entered_at, exited_at, fee, invoice_id, checked_in_by, checked_out_by, updated_at FROM visits WHERE $window ORDER BY id) TO '/export/visits.csv' CSV HEADER"
+                  $run --dbname billing_db \
+                    -c "\copy (SELECT id, session_id, plate, email, entered_at, exited_at, minutes, amount, currency, created_by, created_at, published_at, updated_at FROM invoices WHERE $window ORDER BY id) TO '/export/invoices.csv' CSV HEADER"
+                  for entity in visits invoices; do
+                    echo "$entity: $(($(wc -l < /export/$entity.csv) - 1)) rows changed up to $day $hhmm"
+                  done
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.postgres.secret }}
+                      key: POSTGRES_PASSWORD
+                # Every statement runs read-only, in Dhaka time
+                - name: PGOPTIONS
+                  value: "-c default_transaction_read_only=on -c TimeZone={{ .Values.siteTimezone }}"
+              resources:
+                {{- toYaml .Values.export.resources | nindent 16 }}
+              {{- include "garighor.containerSecurity" . | nindent 14 }}
+              volumeMounts:
+                - name: export
+                  mountPath: /export
+          containers:
+            # 2. Copy the files to s3://<bucket>/<entity>/date=<day>/<entity>-<HHMM>.csv
+            - name: upload
+              image: {{ .Values.backup.awsCliImage }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e
+                  read -r day hhmm < /export/run
+                  for entity in visits invoices; do
+                    key="$entity/date=$day/$entity-$hhmm.csv"
+                    if aws s3api head-object --bucket {{ .Values.export.bucket }} --key "$key" --region {{ .Values.export.region }} > /dev/null 2>&1; then
+                      echo "kept s3://{{ .Values.export.bucket }}/$key (already there)"
+                    else
+                      aws s3 cp "/export/$entity.csv" "s3://{{ .Values.export.bucket }}/$key" --region {{ .Values.export.region }}
+                    fi
+                  done
+              env:
+                - name: HOME
+                  value: /tmp
+              resources:
+                {{- toYaml .Values.export.resources | nindent 16 }}
+              {{- include "garighor.containerSecurity" . | nindent 14 }}
+              volumeMounts:
+                - name: export
+                  mountPath: /export
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: export
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+{{- end }}
