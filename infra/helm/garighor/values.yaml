@@ -212,6 +212,11 @@ export:
   schedule: "0 18 * * 1-5"
   bucket: trainee-30243-garighor-s3-data-raw
   region: ap-south-1
+  # The same files also go to the Databricks volume through the Files API (ADR 0007)
+  databricks:
+    host: dbc-f0f25bd8-e476.cloud.databricks.com
+    volume: /Volumes/workspace/garighor/raw
+    tokenParameter: /trainee-30243/garighor/databricks-token
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 500m, memory: 256Mi }

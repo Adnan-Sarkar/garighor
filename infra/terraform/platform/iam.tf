@@ -17,6 +17,7 @@ locals {
     "owner-password",
     "owner-username",
     "grafana-admin-password",
+    "databricks-token",
   ]
 }
 

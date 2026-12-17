@@ -1,12 +1,12 @@
 # ADR 0007: Build the daily report in Databricks from a pushed export
 
-| Item    | Value                                                                                                                                                             |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 1                                                                                                                            |
-| Version | 1.2                                                                                                                                                               |
-| Date    | 17 December 2026                                                                                                                                                  |
-| Redmine | #659097, #660635, #659217                                                                                                                                         |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: the export job uses the server role, because the boundary does not allow a separate export role |
+| Item    | Value                                                                                                                                                                                                                                                                                                 |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Proposed, for approval at Checkpoint 1                                                                                                                                                                                                                                                                |
+| Version | 1.3                                                                                                                                                                                                                                                                                                   |
+| Date    | 17 December 2026                                                                                                                                                                                                                                                                                      |
+| Redmine | #659097, #660635, #659217, #659218                                                                                                                                                                                                                                                                    |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: the export job uses the server role, because the boundary does not allow a separate export role; 1.3: the export job uploads the files to the volume with the Databricks token from Parameter Store and never replaces a file there |
 
 ## Context
 
@@ -32,7 +32,8 @@ A Kubernetes CronJob runs at 18:00 Asia/Dhaka, exports the day's changed records
 
 ## Consequences
 
-- The Databricks token is stored in Parameter Store.
+- The Databricks token is stored in Parameter Store at `/trainee-30243/garighor/databricks-token`. Terraform creates the parameter with a placeholder and the token is put in with the AWS CLI, so it never reaches the Terraform state. The server role may read this one parameter.
+- The upload to the volume uses `overwrite=false`, so, as in S3, a file that is already there is kept and never replaced.
 - The export job was planned with its own role, `trainee-30243-garighor-role-export`. The permissions boundary has no `sts:AssumeRole`, so the server role cannot assume another role (ADR 0013). The job therefore uses the server role through host networking, like the backup job, and the server role only gets list, read and add rights on the raw data bucket, with no delete. Ordinary application pods still cannot reach the server role (IMDSv2, hop limit 1).
 - The job reads the databases in a read-only session (`default_transaction_read_only`) instead of a separate read-only login, so no new database user or secret is needed.
 - Each file name carries the run time and an existing file is never replaced, so raw data is never changed. A row changed twice can appear in two files; silver keeps one row per id.
