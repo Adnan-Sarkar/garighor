@@ -1,0 +1,124 @@
+{{- /*
+ECR pull login refresh (spec section 8, Incident #663699). The ECR login in
+the ecr-pull Secret is valid for 12 hours, and a deploy was the only thing that
+renewed it. This job renews it every hour, so pods can pull their images after
+the morning start without a deploy. It uses the public AWS CLI image only, so it
+never needs the Secret it renews. PROD only: the DEV VM has no AWS role.
+*/}}
+{{- if .Values.ecrRefresh.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ecr-refresh
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "ecr-refresh") | nindent 4 }}
+---
+# The job may only change the ecr-pull Secret, nothing else (patch on one named Secret)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ecr-refresh
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "ecr-refresh") | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: [{{ .Values.image.pullSecret | quote }}]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ecr-refresh
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "ecr-refresh") | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ecr-refresh
+subjects:
+  - kind: ServiceAccount
+    name: ecr-refresh
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ecr-refresh
+  labels:
+    {{- include "garighor.labels" (dict "root" $ "name" "ecr-refresh") | nindent 4 }}
+# Host network on purpose: it is the only way to reach the server role's AWS key.
+# Same reason as the backup job, accepted in ADR 0006.
+#trivy:ignore:KSV-0009
+spec:
+  schedule: {{ .Values.ecrRefresh.schedule | quote }}
+  timeZone: {{ .Values.siteTimezone }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels:
+            {{- include "garighor.podLabels" (dict "root" $ "name" "ecr-refresh") | nindent 12 }}
+        spec:
+          serviceAccountName: ecr-refresh
+          # This pod needs its token to call the Kubernetes API (Role above)
+          automountServiceAccountToken: true
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          # The server role's AWS key can only be reached from the server's own network
+          # (metadata hop limit 1 in ec2.tf), so this pod uses the host network.
+          # ClusterFirstWithHostNet keeps the cluster name kubernetes.default.svc working.
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
+          restartPolicy: Never
+          containers:
+            - name: refresh
+              image: {{ .Values.backup.awsCliImage }}
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -e
+                  sa=/var/run/secrets/kubernetes.io/serviceaccount
+                  # 1. Get a new 12-hour ECR login with the server role
+                  password=$(aws ecr get-login-password --region {{ .Values.ecrRefresh.region }})
+                  # 2. Replace the login inside the ecr-pull Secret
+                  printf '{"stringData":{".dockerconfigjson":"{\\"auths\\":{\\"%s\\":{\\"username\\":\\"AWS\\",\\"password\\":\\"%s\\"}}}"}}' \
+                    "{{ .Values.image.registry }}" "$password" > /tmp/patch.json
+                  printf 'Authorization: Bearer %s' "$(cat $sa/token)" > /tmp/auth-header
+                  code=$(curl --silent --show-error --output /tmp/reply.json --write-out '%{http_code}' \
+                    --cacert $sa/ca.crt --header @/tmp/auth-header \
+                    --header "Content-Type: application/merge-patch+json" \
+                    --request PATCH --data-binary @/tmp/patch.json \
+                    "https://kubernetes.default.svc/api/v1/namespaces/{{ .Release.Namespace }}/secrets/{{ .Values.image.pullSecret }}")
+                  rm -f /tmp/patch.json /tmp/auth-header
+                  if [ "$code" != "200" ]; then
+                    echo "renewing {{ .Values.image.pullSecret }} failed: HTTP $code"
+                    cat /tmp/reply.json
+                    exit 1
+                  fi
+                  echo "renewed {{ .Values.image.pullSecret }} at $(date -u +%H:%M) UTC"
+              env:
+                # The AWS CLI keeps its small cache files in the home folder
+                - name: HOME
+                  value: /tmp
+              resources:
+                {{- toYaml .Values.ecrRefresh.resources | nindent 16 }}
+              {{- include "garighor.containerSecurity" . | nindent 14 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}

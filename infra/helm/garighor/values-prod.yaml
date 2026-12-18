@@ -12,6 +12,10 @@ logs:
 backup:
   enabled: true
 
+# Renew the ECR pull login every hour, so a server start never needs a deploy (only PROD has an AWS role)
+ecrRefresh:
+  enabled: true
+
 # Export the day's changes to the raw data bucket at 18:00 (only PROD has an AWS role)
 export:
   enabled: true
