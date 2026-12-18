@@ -23,8 +23,10 @@ resource "aws_instance" "app" {
   iam_instance_profile   = aws_iam_instance_profile.app.name
   user_data              = file("${path.module}/../../k3s/install-k3s.sh")
 
+  # Unlimited: the server keeps full speed when its CPU credits run out, and any extra
+  # credits are billed (ADR 0017, approved by the instructor on 18 December 2026)
   credit_specification {
-    cpu_credits = "standard"
+    cpu_credits = "unlimited"
   }
 
   metadata_options {

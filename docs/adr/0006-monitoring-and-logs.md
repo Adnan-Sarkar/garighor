@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.4 |
-| Date | 17 December 2026 |
-| Redmine | #659097, #660635, #659160, #659214, #659215 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1); 1.4: dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2) |
+| Version | 1.5 |
+| Date | 18 December 2026 |
+| Redmine | #659097, #660635, #659160, #659214, #659215, #663712, #663744 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1); 1.4: dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2); 1.5: the ECR login renewal job also has a Kubernetes API token, and the credit alarm wording for unlimited mode (ADR 0017) |
 
 ## Context
 
@@ -67,7 +67,7 @@ The dashboard is one JSON file, `infra/helm/garighor/files/dashboards/garighor-o
 - Prometheus keeps 7 days of metrics, at most 1.5 GB, on its own volume, to save memory and disk.
 - Accepted Trivy finding: Alertmanager 0.35.1, the newest release, has one HIGH finding (CVE-2026-78661) in the HTML parser of `golang.org/x/net` 0.61.0. In Alertmanager this parser is used only by the Telegram notifier (`notify/telegram/telegram.go`); GariGhor sends only through SNS, and port 9093 is not reachable from outside. Alertmanager's main branch already uses the fixed library (0.64.0), so the image is updated when the next release ships. Recorded in ADR 0011.
 - Alertmanager on PROD uses host networking to reach the server role, as Fluent Bit does (KSV-0009, inline ignore in the template). Its port 9093 is not open in the security group.
-- Prometheus is the only GariGhor pod with a Kubernetes API token, limited to reading pods in its namespace.
+- Prometheus has a Kubernetes API token, limited to reading pods in its namespace. The `ecr-refresh` job (PROD only) has one too, limited to patching the `ecr-pull` Secret. No other GariGhor pod has a token.
 - A restore (recovery mode) starts without monitoring; the final upgrade of the restore turns it on again.
 - A new Prometheus, Alertmanager or Grafana release means updating the tag and digest in `values.yaml`, then scanning again.
 - Fluent Bit uses host networking to reach the server role. Trivy reports this as KSV-0009; the exception is recorded with an inline ignore in the template. The hop limit stays 1, so app pods still cannot use the role.
@@ -75,5 +75,5 @@ The dashboard is one JSON file, `infra/helm/garighor/files/dashboards/garighor-o
 - DEV has no AWS role, so DEV logs stay in the cluster and are read with `kubectl logs`.
 - The uptime check runs only in working hours and skips planned stops and the first 15 minutes after a start, so it costs almost nothing and does not alarm at night. During a release the site can be down for a few minutes; if that lasts two checks, the site-down alarm emails, which is intended.
 - The uptime Lambda has no X-Ray tracing (Trivy AWS-0066, LOW; Semgrep `aws-lambda-x-ray-tracing-not-active`; both accepted in ADR 0011): tracing needs `xray:PutTraceSegments`, which the trainee boundary does not allow. Its result and logs are in CloudWatch.
-- Low CPU credits are common on this server in standard mode, so the credit alarm may email on busy days; it is the signal to wait before a release.
+- The server runs in unlimited CPU credit mode (ADR 0017), so it keeps full speed when credits run out. The credit alarm then means extra CPU use is billed; it is the signal to check what is using the CPU.
 - A new Fluent Bit release means updating the tag and digest in `values.yaml`, then scanning again.

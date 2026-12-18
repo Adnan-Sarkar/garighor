@@ -40,7 +40,7 @@ resource "aws_cloudwatch_metric_alarm" "server_status" {
 
 resource "aws_cloudwatch_metric_alarm" "cpu_credits" {
   alarm_name        = "${local.name_prefix}-alarm-cpu-credits-low"
-  alarm_description = "The GariGhor PROD server has almost no CPU credits left, so it runs at a fraction of its speed. Pages and the gate may be slow, and a release should wait until credits recover."
+  alarm_description = "The GariGhor PROD server has almost no CPU credits left. In unlimited mode it keeps full speed, but extra CPU use is now billed (ADR 0017). Check what is using the CPU."
 
   namespace           = "AWS/EC2"
   metric_name         = "CPUCreditBalance"

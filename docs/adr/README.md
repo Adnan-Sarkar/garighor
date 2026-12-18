@@ -1,11 +1,11 @@
 # Decision records
 
-| Item    | Value                                                                                                                                 |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Version | 1.4                                                                                                                                   |
-| Date    | 15 December 2026                                                                                                                      |
-| Redmine | #659097, #660635, #659141, #661554, #659214                                                                                           |
-| Changes | 1.1: version and date added to the header; 1.2: ADR 0012 to 0015 added; 1.3: ADR 0016 added; 1.4: ADR 0016 title now includes Grafana |
+| Item    | Value                                                                                                                                                      |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version | 1.5                                                                                                                                                        |
+| Date    | 18 December 2026                                                                                                                                           |
+| Redmine | #659097, #660635, #659141, #661554, #659214, #663744                                                                                                       |
+| Changes | 1.1: version and date added to the header; 1.2: ADR 0012 to 0015 added; 1.3: ADR 0016 added; 1.4: ADR 0016 title now includes Grafana; 1.5: ADR 0017 added |
 
 Each important choice has a short record: context, options, decision, why and consequences.
 
@@ -27,3 +27,4 @@ Each important choice has a short record: context, options, decision, why and co
 | [0014](0014-region-ap-south-1.md)          | Run all AWS resources in one region, ap-south-1 (Mumbai)                             | Proposed |
 | [0015](0015-image-registry-ecr.md)         | Store container images in Amazon ECR                                                 | Proposed |
 | [0016](0016-hardened-data-store-images.md) | Harden the Postgres, Redis, Mailpit and Grafana images on top of the official images | Proposed |
+| [0017](0017-cpu-credits-unlimited.md)      | Run the PROD server with unlimited CPU credits                                       | Accepted |
