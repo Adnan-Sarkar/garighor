@@ -1,6 +1,12 @@
 bundle:
   name: garighor-data
 
+variables:
+  warehouse_id:
+    description: SQL warehouse that runs the dashboard queries
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
 resources:
   schemas:
     garighor:
@@ -23,6 +29,9 @@ resources:
         quartz_cron_expression: "0 30 18 ? * MON-FRI"
         timezone_id: Asia/Dhaka
         pause_status: UNPAUSED
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
       parameters:
         - name: run_date
           default: ""
@@ -47,6 +56,12 @@ resources:
             - task_key: silver
           notebook_task:
             notebook_path: ./notebooks/gold.py
+
+  dashboards:
+    report_dashboard:
+      display_name: GariGhor Daily Parking Report
+      file_path: ./dashboards/garighor_daily_report.lvdash.json
+      warehouse_id: ${var.warehouse_id}
 
 targets:
   free:

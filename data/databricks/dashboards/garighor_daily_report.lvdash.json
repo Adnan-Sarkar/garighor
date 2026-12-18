@@ -1,0 +1,2213 @@
+{
+  "datasets": [
+    {
+      "displayName": "Latest day",
+      "name": "latest_day",
+      "queryLines": [
+        "SELECT report_date, entries, exits, invoices, revenue_bdt, avg_stay_minutes,\n",
+        "       receipts_emailed, peak_cars_parked, site_capacity, avg_occupancy_pct\n",
+        "FROM workspace.garighor.gold_daily_summary\n",
+        "WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)"
+      ]
+    },
+    {
+      "displayName": "Spaces at the busiest hour",
+      "name": "latest_spaces",
+      "queryLines": [
+        "SELECT 'Occupied' AS status, peak_cars_parked AS spaces\n",
+        "FROM workspace.garighor.gold_daily_summary WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)\n",
+        "UNION ALL\n",
+        "SELECT 'Free', site_capacity - peak_cars_parked\n",
+        "FROM workspace.garighor.gold_daily_summary WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)"
+      ]
+    },
+    {
+      "displayName": "Visit status",
+      "name": "latest_visits",
+      "queryLines": [
+        "SELECT 'Checked out' AS status, exits AS cars\n",
+        "FROM workspace.garighor.gold_daily_summary WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)\n",
+        "UNION ALL\n",
+        "SELECT 'Still parked', cars_parked\n",
+        "FROM workspace.garighor.gold_hourly WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary) AND hour = 23"
+      ]
+    },
+    {
+      "displayName": "Receipt delivery",
+      "name": "latest_receipts",
+      "queryLines": [
+        "SELECT 'Emailed' AS delivery, receipts_emailed AS invoices\n",
+        "FROM workspace.garighor.gold_daily_summary WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)\n",
+        "UNION ALL\n",
+        "SELECT 'Not emailed', invoices - receipts_emailed\n",
+        "FROM workspace.garighor.gold_daily_summary WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)"
+      ]
+    },
+    {
+      "displayName": "Hour by hour",
+      "name": "latest_hourly",
+      "queryLines": [
+        "SELECT hour, 'Cars on site' AS series, entries, cars_parked AS cars\n",
+        "FROM workspace.garighor.gold_hourly WHERE report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)\n",
+        "UNION ALL\n",
+        "SELECT h.hour, 'Capacity', 0, d.site_capacity\n",
+        "FROM workspace.garighor.gold_hourly h\n",
+        "JOIN workspace.garighor.gold_daily_summary d ON d.report_date = h.report_date\n",
+        "WHERE h.report_date = (SELECT MAX(report_date) FROM workspace.garighor.gold_daily_summary)"
+      ]
+    },
+    {
+      "displayName": "Daily summary",
+      "name": "daily",
+      "queryLines": [
+        "SELECT report_date,\n",
+        "       date_format(report_date, 'd MMM yyyy') AS day,\n",
+        "       entries, exits, invoices, revenue_bdt, avg_stay_minutes,\n",
+        "       peak_occupancy_pct, avg_occupancy_pct\n",
+        "FROM workspace.garighor.gold_daily_summary\n",
+        "ORDER BY report_date DESC"
+      ]
+    },
+    {
+      "displayName": "Monthly summary",
+      "name": "monthly",
+      "queryLines": [
+        "SELECT trunc(report_date, 'MM') AS month_start,\n",
+        "       date_format(trunc(report_date, 'MM'), 'MMM yyyy') AS month,\n",
+        "       SUM(entries) AS entries,\n",
+        "       SUM(exits) AS exits,\n",
+        "       SUM(revenue_bdt) AS revenue_bdt,\n",
+        "       ROUND(AVG(avg_occupancy_pct), 1) AS avg_occupancy_pct\n",
+        "FROM workspace.garighor.gold_daily_summary\n",
+        "GROUP BY trunc(report_date, 'MM')\n",
+        "ORDER BY month_start DESC"
+      ]
+    },
+    {
+      "displayName": "Latest data checks",
+      "name": "dq_latest",
+      "queryLines": [
+        "SELECT run_date,\n",
+        "       initcap(layer) AS layer,\n",
+        "       CASE layer WHEN 'bronze' THEN 1 WHEN 'silver' THEN 2 ELSE 3 END AS layer_order,\n",
+        "       initcap(replace(rule, '_', ' ')) AS rule,\n",
+        "       description,\n",
+        "       CASE severity WHEN 'warn' THEN 'Warning' ELSE 'Error' END AS severity,\n",
+        "       failed_rows,\n",
+        "       CASE WHEN passed THEN 'Passed' ELSE 'Failed' END AS result,\n",
+        "       CASE WHEN passed THEN 1 ELSE 0 END AS passed_flag,\n",
+        "       CASE WHEN NOT passed AND severity = 'error' THEN 1 ELSE 0 END AS error_flag,\n",
+        "       CASE WHEN NOT passed AND severity = 'warn' THEN 1 ELSE 0 END AS warning_flag,\n",
+        "       rulebook_version\n",
+        "FROM workspace.garighor.dq_check_results\n",
+        "WHERE job_run_id = (\n",
+        "  SELECT job_run_id FROM workspace.garighor.dq_check_results ORDER BY checked_at DESC LIMIT 1\n",
+        ")\n",
+        "ORDER BY layer_order, rule"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "displayName": "Daily Report",
+      "layout": [
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 0
+          },
+          "widget": {
+            "name": "text_01",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "# GariGhor Daily Parking Report\n",
+                    "Single parking site. Refreshed every working day at 6:30 PM (Asia/Dhaka).\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 4
+          },
+          "widget": {
+            "name": "text_02",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Latest Day at a Glance\n",
+                    "Key figures for the most recent day processed.\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 0,
+            "y": 6
+          },
+          "widget": {
+            "name": "counter_03",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_day",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "DATE_TRUNC(\"DAY\", `report_date`)",
+                      "name": "daily(report_date)"
+                    }
+                  ],
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "DATE_TRUNC(\"DAY\", `report_date`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "period": {
+                  "displayName": "Report Date",
+                  "fieldName": "daily(report_date)",
+                  "format": {
+                    "date": "locale-short-month",
+                    "type": "date"
+                  },
+                  "style": {
+                    "foreground": {
+                      "themeColorType": "fontColor"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Most recent day processed"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Report Date"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 2,
+            "y": 6
+          },
+          "widget": {
+            "name": "counter_04",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_day",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`entries`)",
+                      "name": "sum(entries)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Cars In",
+                  "fieldName": "sum(entries)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Checked in at the gate"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Cars In"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 4,
+            "y": 6
+          },
+          "widget": {
+            "name": "counter_05",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_day",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`exits`)",
+                      "name": "sum(exits)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Cars Out",
+                  "fieldName": "sum(exits)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Checked out and billed"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Cars Out"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 6,
+            "y": 6
+          },
+          "widget": {
+            "name": "counter_06",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_day",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`revenue_bdt`)",
+                      "name": "sum(revenue_bdt)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Revenue (BDT)",
+                  "fieldName": "sum(revenue_bdt)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Cash collected"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Revenue (BDT)"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 8,
+            "y": 6
+          },
+          "widget": {
+            "name": "counter_07",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_day",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`avg_stay_minutes`)",
+                      "name": "sum(avg_stay_minutes)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Average Stay (min)",
+                  "fieldName": "sum(avg_stay_minutes)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Billed time per car"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Average Stay (min)"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 10,
+            "y": 6
+          },
+          "widget": {
+            "name": "counter_08",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_day",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`avg_occupancy_pct`)",
+                      "name": "sum(avg_occupancy_pct)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Average Occupancy (%)",
+                  "fieldName": "sum(avg_occupancy_pct)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Mean across 24 hours"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Average Occupancy (%)"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 8
+          },
+          "widget": {
+            "name": "text_09",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Site Usage\n",
+                    "How spaces and visits were split on the latest day.\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 5,
+            "width": 4,
+            "x": 0,
+            "y": 10
+          },
+          "widget": {
+            "name": "pie_10",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_spaces",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`spaces`)",
+                      "name": "sum(spaces)"
+                    },
+                    {
+                      "expression": "`status`",
+                      "name": "status"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "angle": {
+                  "displayName": "Spaces",
+                  "fieldName": "sum(spaces)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "displayName": "Status",
+                  "fieldName": "status",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#34495E",
+                        "value": "Occupied"
+                      },
+                      {
+                        "color": "#9B59B6",
+                        "value": "Free"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Occupied and free spaces at peak"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Spaces at the Busiest Hour"
+                }
+              },
+              "version": 3,
+              "widgetType": "pie"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 5,
+            "width": 4,
+            "x": 4,
+            "y": 10
+          },
+          "widget": {
+            "name": "pie_11",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_visits",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`cars`)",
+                      "name": "sum(cars)"
+                    },
+                    {
+                      "expression": "`status`",
+                      "name": "status"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "angle": {
+                  "displayName": "Cars",
+                  "fieldName": "sum(cars)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "displayName": "Status",
+                  "fieldName": "status",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#F39C12",
+                        "value": "Checked out"
+                      },
+                      {
+                        "color": "#2ECC71",
+                        "value": "Still parked"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Cars that left and cars still parked at midnight"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Visit Status"
+                }
+              },
+              "version": 3,
+              "widgetType": "pie"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 5,
+            "width": 4,
+            "x": 8,
+            "y": 10
+          },
+          "widget": {
+            "name": "pie_12",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_receipts",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`invoices`)",
+                      "name": "sum(invoices)"
+                    },
+                    {
+                      "expression": "`delivery`",
+                      "name": "delivery"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "angle": {
+                  "displayName": "Invoices",
+                  "fieldName": "sum(invoices)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "displayName": "Delivery",
+                  "fieldName": "delivery",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A8FF",
+                        "value": "Emailed"
+                      },
+                      {
+                        "color": "#2C2C54",
+                        "value": "Not emailed"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Invoices with an email receipt"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Receipt Delivery"
+                }
+              },
+              "version": 3,
+              "widgetType": "pie"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 15
+          },
+          "widget": {
+            "name": "text_13",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Hour by Hour\n",
+                    "Arrivals and site occupancy across the latest day.\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 6,
+            "x": 0,
+            "y": 17
+          },
+          "widget": {
+            "name": "bar_14",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_hourly",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`hour`",
+                      "name": "hour"
+                    },
+                    {
+                      "expression": "SUM(`entries`)",
+                      "name": "sum(entries)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "label": {
+                  "show": true
+                },
+                "x": {
+                  "axis": {
+                    "title": "Hour of day"
+                  },
+                  "displayName": "Hour of day",
+                  "fieldName": "hour",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "axis": {
+                    "title": "Cars"
+                  },
+                  "displayName": "Cars",
+                  "fieldName": "sum(entries)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Cars checked in during each hour"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Arrivals per Hour"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 6,
+            "x": 6,
+            "y": 17
+          },
+          "widget": {
+            "name": "line_15",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "latest_hourly",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`series`",
+                      "name": "series"
+                    },
+                    {
+                      "expression": "`hour`",
+                      "name": "hour"
+                    },
+                    {
+                      "expression": "SUM(`cars`)",
+                      "name": "sum(cars)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "displayName": "Series",
+                  "fieldName": "series",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": false
+                },
+                "x": {
+                  "axis": {
+                    "title": "Hour of day"
+                  },
+                  "displayName": "Hour of day",
+                  "fieldName": "hour",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "axis": {
+                    "title": "Cars"
+                  },
+                  "displayName": "Cars",
+                  "fieldName": "sum(cars)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Cars parked at the end of each hour, against capacity"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Cars on Site"
+                }
+              },
+              "version": 3,
+              "widgetType": "line"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 23
+          },
+          "widget": {
+            "name": "text_16",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Trends\n",
+                    "Daily and monthly totals for the selected period. Change the period on the right.\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 2
+          },
+          "widget": {
+            "name": "filter_17",
+            "queries": [
+              {
+                "name": "dashboards/01f1fa9feeea132394e0f1e76213c870/datasets/01f1faa1ab6d1bcfa9eed3421e087236_report_date",
+                "query": {
+                  "datasetName": "daily",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`report_date`",
+                      "name": "report_date"
+                    },
+                    {
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)",
+                      "name": "report_date_associativity"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "dashboards/01f1fa9feeea132394e0f1e76213c870/datasets/01f1faa1ab6d1bd0adff29ef825b2abe_month_start",
+                "query": {
+                  "datasetName": "monthly",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`month_start`",
+                      "name": "month_start"
+                    },
+                    {
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)",
+                      "name": "month_start_associativity"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "report_date",
+                    "queryName": "dashboards/01f1fa9feeea132394e0f1e76213c870/datasets/01f1faa1ab6d1bcfa9eed3421e087236_report_date"
+                  },
+                  {
+                    "fieldName": "month_start",
+                    "queryName": "dashboards/01f1fa9feeea132394e0f1e76213c870/datasets/01f1faa1ab6d1bd0adff29ef825b2abe_month_start"
+                  }
+                ]
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Choose the days to show in Trends"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Period"
+                }
+              },
+              "presets": [
+                {
+                  "expression": "now/d~now/d"
+                },
+                {
+                  "expression": "now-1d/d~now-1d/d"
+                },
+                {
+                  "expression": "now-7d/d~now/d"
+                },
+                {
+                  "expression": "now-14d/d~now/d"
+                },
+                {
+                  "expression": "now-30d/d~now/d"
+                },
+                {
+                  "expression": "now-90d/d~now/d"
+                },
+                {
+                  "expression": "now/M~now/M"
+                },
+                {
+                  "expression": "now-1M/M~now-1M/M"
+                },
+                {
+                  "expression": "now/y~now/y"
+                },
+                {
+                  "expression": "now-1y/y~now-1y/y"
+                }
+              ],
+              "version": 2,
+              "widgetType": "filter-date-range-picker"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 6,
+            "x": 0,
+            "y": 25
+          },
+          "widget": {
+            "name": "bar_18",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "daily",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "DATE_TRUNC(\"DAY\", `report_date`)",
+                      "name": "daily(report_date)"
+                    },
+                    {
+                      "expression": "SUM(`entries`)",
+                      "name": "sum(entries)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "label": {
+                  "show": true
+                },
+                "x": {
+                  "axis": {
+                    "labelAngle": 45,
+                    "title": "Day"
+                  },
+                  "displayName": "Day",
+                  "fieldName": "daily(report_date)",
+                  "scale": {
+                    "categorySize": {
+                      "number": 30,
+                      "type": "number-of-categories"
+                    },
+                    "sort": {
+                      "by": "natural-order"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "axis": {
+                    "title": "Cars in"
+                  },
+                  "displayName": "Cars in",
+                  "fieldName": "sum(entries)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Cars checked in per day"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Daily Arrivals"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#4C78A8"
+                ]
+              },
+              "version": 3,
+              "widgetType": "bar"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 6,
+            "x": 6,
+            "y": 25
+          },
+          "widget": {
+            "name": "bar_19",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "DATE_TRUNC(\"MONTH\", `month_start`)",
+                      "name": "monthly(month_start)"
+                    },
+                    {
+                      "expression": "SUM(`entries`)",
+                      "name": "sum(entries)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "label": {
+                  "show": true
+                },
+                "x": {
+                  "axis": {
+                    "title": "Month"
+                  },
+                  "displayName": "Month",
+                  "fieldName": "monthly(month_start)",
+                  "scale": {
+                    "categorySize": {
+                      "number": 12,
+                      "type": "number-of-categories"
+                    },
+                    "sort": {
+                      "by": "natural-order"
+                    },
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "axis": {
+                    "title": "Cars in"
+                  },
+                  "displayName": "Cars in",
+                  "fieldName": "sum(entries)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Cars in per month, for comparison with earlier months"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Monthly Arrivals"
+                }
+              },
+              "mark": {
+                "colors": [
+                  "#F28E2B"
+                ]
+              },
+              "version": 3,
+              "widgetType": "bar"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 12,
+            "x": 0,
+            "y": 31
+          },
+          "widget": {
+            "name": "table_20",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "daily",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "expression": "`day`",
+                      "name": "day"
+                    },
+                    {
+                      "expression": "`entries`",
+                      "name": "entries"
+                    },
+                    {
+                      "expression": "`exits`",
+                      "name": "exits"
+                    },
+                    {
+                      "expression": "`invoices`",
+                      "name": "invoices"
+                    },
+                    {
+                      "expression": "`revenue_bdt`",
+                      "name": "revenue_bdt"
+                    },
+                    {
+                      "expression": "`avg_stay_minutes`",
+                      "name": "avg_stay_minutes"
+                    },
+                    {
+                      "expression": "`peak_occupancy_pct`",
+                      "name": "peak_occupancy_pct"
+                    },
+                    {
+                      "expression": "`avg_occupancy_pct`",
+                      "name": "avg_occupancy_pct"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "bandedRows": {
+                "enabled": true
+              },
+              "data": {
+                "queryName": "main_query"
+              },
+              "displayRowNumbers": false,
+              "encodings": {
+                "columns": [
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Date",
+                    "fieldName": "day",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Cars In",
+                    "fieldName": "entries",
+                    "format": {
+                      "format": "0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Cars Out",
+                    "fieldName": "exits",
+                    "format": {
+                      "format": "0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Invoices",
+                    "fieldName": "invoices",
+                    "format": {
+                      "format": "0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Revenue (BDT)",
+                    "fieldName": "revenue_bdt",
+                    "format": {
+                      "format": "0.0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Avg Stay (min)",
+                    "fieldName": "avg_stay_minutes",
+                    "format": {
+                      "format": "0.0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Peak (%)",
+                    "fieldName": "peak_occupancy_pct",
+                    "format": {
+                      "format": "0.0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Avg Occupancy (%)",
+                    "fieldName": "avg_occupancy_pct",
+                    "format": {
+                      "format": "0.0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  }
+                ]
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "One row per day"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Daily Summary"
+                }
+              },
+              "rowsPerPage": 25,
+              "version": 2,
+              "widgetType": "table"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 12,
+            "x": 0,
+            "y": 37
+          },
+          "widget": {
+            "name": "table_21",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "monthly",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "expression": "`month`",
+                      "name": "month"
+                    },
+                    {
+                      "expression": "`entries`",
+                      "name": "entries"
+                    },
+                    {
+                      "expression": "`exits`",
+                      "name": "exits"
+                    },
+                    {
+                      "expression": "`revenue_bdt`",
+                      "name": "revenue_bdt"
+                    },
+                    {
+                      "expression": "`avg_occupancy_pct`",
+                      "name": "avg_occupancy_pct"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "bandedRows": {
+                "enabled": true
+              },
+              "data": {
+                "queryName": "main_query"
+              },
+              "displayRowNumbers": false,
+              "encodings": {
+                "columns": [
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Month",
+                    "fieldName": "month",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Cars In",
+                    "fieldName": "entries",
+                    "format": {
+                      "format": "0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Cars Out",
+                    "fieldName": "exits",
+                    "format": {
+                      "format": "0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Revenue (BDT)",
+                    "fieldName": "revenue_bdt",
+                    "format": {
+                      "format": "0.0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Avg Occupancy (%)",
+                    "fieldName": "avg_occupancy_pct",
+                    "format": {
+                      "format": "0.0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  }
+                ]
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Totals per month"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Monthly Summary"
+                }
+              },
+              "rowsPerPage": 25,
+              "version": 2,
+              "widgetType": "table"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        }
+      ],
+      "layoutVersion": "GRID_V1",
+      "name": "daily_report",
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "displayName": "Data Quality",
+      "layout": [
+        {
+          "position": {
+            "height": 2,
+            "width": 12,
+            "x": 0,
+            "y": 0
+          },
+          "widget": {
+            "name": "text_22",
+            "spec": {
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Data Quality Checks\n",
+                    "Rulebook results from the latest pipeline run. A failed error rule stops the run and sends a failure email.\n"
+                  ]
+                }
+              },
+              "version": 1,
+              "widgetType": "text"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 4,
+            "x": 0,
+            "y": 2
+          },
+          "widget": {
+            "name": "counter_23",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_latest",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "DATE_TRUNC(\"DAY\", `run_date`)",
+                      "name": "daily(run_date)"
+                    }
+                  ],
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "DATE_TRUNC(\"DAY\", `run_date`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "period": {
+                  "displayName": "Run Date",
+                  "fieldName": "daily(run_date)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Export day of the latest run"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Run Date"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 4,
+            "y": 2
+          },
+          "widget": {
+            "name": "counter_24",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_latest",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`passed_flag`)",
+                      "name": "sum(passed_flag)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Checks Passed",
+                  "fieldName": "sum(passed_flag)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Rules with no failed rows"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Checks Passed"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 6,
+            "y": 2
+          },
+          "widget": {
+            "name": "counter_25",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_latest",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`error_flag`)",
+                      "name": "sum(error_flag)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Errors",
+                  "fieldName": "sum(error_flag)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Failed rules that stop the run"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Errors"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 8,
+            "y": 2
+          },
+          "widget": {
+            "name": "counter_26",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_latest",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`warning_flag`)",
+                      "name": "sum(warning_flag)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Warnings",
+                  "fieldName": "sum(warning_flag)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Failed rules that only flag"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Warnings"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 2,
+            "width": 2,
+            "x": 10,
+            "y": 2
+          },
+          "widget": {
+            "name": "counter_27",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_latest",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`failed_rows`)",
+                      "name": "sum(failed_rows)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "displayName": "Failed Rows",
+                  "fieldName": "sum(failed_rows)"
+                }
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Rows that broke a rule"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Failed Rows"
+                }
+              },
+              "version": 2,
+              "widgetType": "counter"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 15,
+            "width": 12,
+            "x": 0,
+            "y": 4
+          },
+          "widget": {
+            "name": "table_28",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dq_latest",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "expression": "`layer`",
+                      "name": "layer"
+                    },
+                    {
+                      "expression": "`rule`",
+                      "name": "rule"
+                    },
+                    {
+                      "expression": "`description`",
+                      "name": "description"
+                    },
+                    {
+                      "expression": "`severity`",
+                      "name": "severity"
+                    },
+                    {
+                      "expression": "`failed_rows`",
+                      "name": "failed_rows"
+                    },
+                    {
+                      "expression": "`result`",
+                      "name": "result"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "displayRowNumbers": false,
+              "encodings": {
+                "columns": [
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Layer",
+                    "fieldName": "layer",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Rule",
+                    "fieldName": "rule",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "What It Checks",
+                    "fieldName": "description",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Severity",
+                    "fieldName": "severity",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Failed Rows",
+                    "fieldName": "failed_rows",
+                    "format": {
+                      "format": "0",
+                      "type": "numeral.js"
+                    },
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  },
+                  {
+                    "actions": {
+                      "hover": {
+                        "tooltipTemplate": "{{ @ }}",
+                        "type": "tooltip"
+                      }
+                    },
+                    "contentAlignment": "left",
+                    "displayName": "Result",
+                    "fieldName": "result",
+                    "headerAlignment": "left",
+                    "useForSearch": false
+                  }
+                ]
+              },
+              "frame": {
+                "description": {
+                  "fields": [],
+                  "value": "Each rule of the latest run, its severity and the result"
+                },
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Rule Results"
+                }
+              },
+              "rowsPerPage": 25,
+              "version": 2,
+              "widgetType": "table"
+            },
+            "specExtensions": {
+              "widgetBorderColor": {
+                "dark": "#4D4D4D",
+                "light": "#D9D9D9"
+              }
+            }
+          }
+        }
+      ],
+      "layoutVersion": "GRID_V1",
+      "name": "data_quality",
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}
