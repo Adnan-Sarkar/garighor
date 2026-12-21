@@ -3304,7 +3304,8 @@
           "expr": "(sum(increase(http_request_duration_seconds_bucket{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\", le=~\"1|1.0\", status!~\"5..\"}[$__range])) / sum(increase(http_request_duration_seconds_count{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "range": true
+          "range": false,
+          "instant": true
         }
       ],
       "fieldConfig": {
@@ -3394,7 +3395,8 @@
           "expr": "round(sum(increase(http_request_duration_seconds_count{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "range": true
+          "range": false,
+          "instant": true
         }
       ],
       "fieldConfig": {
@@ -3463,7 +3465,8 @@
           "expr": "round(sum(increase(http_request_duration_seconds_count{job=\"apps\", app=\"sessions-api\", route=~\"/api/v1/sessions/check-(in|out)\"}[$__range])))",
           "refId": "A",
           "legendFormat": "__auto",
-          "range": true
+          "range": false,
+          "instant": true
         }
       ],
       "fieldConfig": {
