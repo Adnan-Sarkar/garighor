@@ -121,4 +121,9 @@ kubectl get pods --namespace garighor \
 
 if [ "$MODE" = "recovery" ]; then
   echo "Recovery environment ready. Applications and backups are disabled."
+else
+  # Healthy pods are not enough: check the site through the ingress as the gate uses it.
+  # A failed smoke check fails the deploy; roll back by promoting the previous release.
+  echo "9. Smoke check"
+  bash "$WORK_DIR/smoke-check.sh"
 fi

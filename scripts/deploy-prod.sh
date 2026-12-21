@@ -95,6 +95,9 @@ echo "4. Sending the deploy to the server through SSM Run Command"
   echo "      cat > /tmp/garighor-deploy/server-deploy.sh <<'END_OF_FILE'"
   sed 's/^/      /' scripts/server-deploy.sh
   echo "      END_OF_FILE"
+  echo "      cat > /tmp/garighor-deploy/smoke-check.sh <<'END_OF_FILE'"
+  sed 's/^/      /' scripts/smoke-check.sh
+  echo "      END_OF_FILE"
   echo "      cat > /tmp/garighor-deploy/image-digests.yaml <<'END_OF_FILE'"
   sed 's/^/      /' "$DIGEST_FILE"
   echo "      END_OF_FILE"
@@ -144,6 +147,10 @@ fi
 
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
   echo "instance_id=$INSTANCE_ID" >> "$GITHUB_OUTPUT"
+fi
+
+if [ "$MODE" = "normal" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  echo "- Smoke check through the ingress: passed" >> "$GITHUB_STEP_SUMMARY"
 fi
 
 echo "Deploy finished: image $IMAGE_TAG, chart $CHART_VERSION, mode $MODE"
