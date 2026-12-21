@@ -1,15 +1,18 @@
 name: Restore PROD
 
+# Started by hand: Actions > Restore PROD > Run workflow, on main.
+# Leave image_tag empty for the newest commit that passed CI and DEV on main.
+# Leave backup_folder empty for the newest complete backup folder in S3.
 on:
     workflow_dispatch:
         inputs:
             image_tag:
-                description: "Full commit SHA of the images to deploy"
-                required: true
+                description: "Optional: full commit SHA. Leave empty for the latest CI-passed main release"
+                required: false
                 type: string
             backup_folder:
-                description: "Backup folder in UTC, e.g. postgres/2026-12-14/0500"
-                required: true
+                description: "Optional: UTC backup folder (e.g. postgres/2026-12-21/0900). Leave empty for the newest backup in S3"
+                required: false
                 type: string
             confirmation:
                 description: "Type RESTORE-PROD to confirm recovery"
@@ -26,6 +29,7 @@ concurrency:
 env:
     AWS_REGION: ap-south-1
     CI_ROLE_ARN: arn:aws:iam::072262450408:role/trainee-30243-garighor-role-ci
+    BACKUP_BUCKET: trainee-30243-garighor-s3-backup
     HELM_VERSION: v4.3.3
     HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
 
@@ -36,33 +40,53 @@ jobs:
         timeout-minutes: 90
         permissions:
             contents: read
+            actions: read # Find the newest CI run that passed on main when image_tag is empty
             id-token: write # Authenticate to AWS through OIDC
 
         steps:
-            - name: Check recovery inputs
+            - name: Check confirmation and resolve image tag
+              id: release
               env:
+                  GH_TOKEN: ${{ github.token }}
                   IMAGE_TAG: ${{ inputs.image_tag }}
-                  BACKUP_FOLDER: ${{ inputs.backup_folder }}
                   CONFIRMATION: ${{ inputs.confirmation }}
               run: |
-                  if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
-                    echo "Invalid image tag"
-                    exit 1
-                  fi
-
-                  if [[ ! "$BACKUP_FOLDER" =~ ^postgres/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}$ ]]; then
-                    echo "Invalid backup folder"
-                    exit 1
-                  fi
-
                   if [ "$CONFIRMATION" != "RESTORE-PROD" ]; then
                     echo "Restore confirmation is required"
                     exit 1
                   fi
 
-            - name: Check out the code
+                  if [ -n "$IMAGE_TAG" ]; then
+                    if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+                      echo "Invalid image tag"
+                      exit 1
+                    fi
+                    TAG="$IMAGE_TAG"
+                    DEV_RUN="provided manually"
+                  else
+                    RUNS="repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?per_page=50"
+                    PICK='select(.head_branch == "main" and .event == "push" and .conclusion == "success")'
+                    gh api "$RUNS" --jq "[.workflow_runs[] | ${PICK}][0] | [.head_sha, .html_url] | @tsv" > release.tsv
+                    TAG=$(cut -f1 release.tsv)
+                    DEV_RUN=$(cut -f2 release.tsv)
+                    if [ -z "$TAG" ]; then
+                      echo "No successful CI run on main found"
+                      exit 1
+                    fi
+                  fi
+
+                  echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+                  echo "Using image tag: ${TAG} (${DEV_RUN})"
+                  {
+                    echo "## Restore PROD"
+                    echo "- Release (image tag): \`${TAG}\`"
+                    echo "- CI and DEV run: ${DEV_RUN}"
+                  } >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Check out the release
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
+                  ref: ${{ steps.release.outputs.tag }}
                   persist-credentials: false
 
             - name: Install Helm
@@ -79,14 +103,47 @@ jobs:
                   role-to-assume: ${{ env.CI_ROLE_ARN }}
                   aws-region: ${{ env.AWS_REGION }}
 
+            - name: Resolve backup folder
+              id: backup
+              env:
+                  BACKUP_FOLDER: ${{ inputs.backup_folder }}
+              run: |
+                  if [ -n "$BACKUP_FOLDER" ]; then
+                    if [[ ! "$BACKUP_FOLDER" =~ ^postgres/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}$ ]]; then
+                      echo "Invalid backup folder"
+                      exit 1
+                    fi
+                    FOLDER="$BACKUP_FOLDER"
+                    SOURCE="provided manually"
+                  else
+                    FOLDER=$(aws s3 ls "s3://${BACKUP_BUCKET}/postgres/" --recursive \
+                      | awk '{print $4}' \
+                      | grep -E '^postgres/[0-9]{4}-[0-9]{2}-[0-9]{2}/[0-9]{4}/(users_db|spaces_db|sessions_db|billing_db)\.dump$' \
+                      | sed 's|/[^/]*$||' \
+                      | sort \
+                      | uniq -c \
+                      | awk '$1 == 4 {print $2}' \
+                      | sort -r \
+                      | head -n 1)
+                    if [ -z "$FOLDER" ]; then
+                      echo "No complete backup folder found in s3://${BACKUP_BUCKET}/postgres/"
+                      exit 1
+                    fi
+                    SOURCE="newest complete backup in S3"
+                  fi
+
+                  echo "folder=${FOLDER}" >> "$GITHUB_OUTPUT"
+                  echo "Using backup folder: ${FOLDER} (${SOURCE})"
+                  echo "- Backup folder: \`${FOLDER}\` (${SOURCE})" >> "$GITHUB_STEP_SUMMARY"
+
             - name: Prepare the recovery environment
               id: prepare
               env:
-                  IMAGE_TAG: ${{ inputs.image_tag }}
+                  IMAGE_TAG: ${{ steps.release.outputs.tag }}
               run: bash scripts/deploy-prod.sh "$IMAGE_TAG" recovery
 
             - name: Restore databases and start applications
               env:
-                  BACKUP_FOLDER: ${{ inputs.backup_folder }}
+                  BACKUP_FOLDER: ${{ steps.backup.outputs.folder }}
                   INSTANCE_ID: ${{ steps.prepare.outputs.instance_id }}
               run: bash scripts/restore-prod.sh "$BACKUP_FOLDER" "$INSTANCE_ID"
