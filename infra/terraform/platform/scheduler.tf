@@ -6,9 +6,14 @@ locals {
   # Spec section 6: Monday to Friday, 09:00 to 19:00 Dhaka time
   schedule_timezone = "Asia/Dhaka"
 
-  # Weekday holidays with no work (project timeline). The start schedule still runs on
-  # these days, so a one-time schedule stops the server again at 09:15.
+  # Weekday holidays with no work (project timeline). The uptime check skips these days,
+  # and a one-time schedule stops the server at 09:15 as a safety net.
   holidays = toset(["2026-12-16", "2026-12-25"])
+
+  # The server must not start on the 25 December holiday. The first start schedule ends
+  # at the start of 25 December and the second one begins on 26 December (times in UTC).
+  start_end_before_holiday  = "2026-12-24T18:00:00Z" # 25 Dec 00:00 Dhaka
+  start_begin_after_holiday = "2026-12-25T18:00:00Z" # 26 Dec 00:00 Dhaka
 
   # Tagged schedule group, created by the storage layer (storage/scheduler-group.tf)
   schedule_group_name = "${local.name_prefix}-schedulegroup-server"
@@ -61,9 +66,35 @@ resource "aws_iam_role_policy" "scheduler" {
 resource "aws_scheduler_schedule" "start" {
   name                         = "${local.name_prefix}-schedule-start"
   group_name                   = local.schedule_group_name
-  description                  = "Start the PROD server at 09:00 on working days"
+  description                  = "Start the PROD server at 09:00 on working days until 24 December"
   schedule_expression          = "cron(0 9 ? * MON-FRI *)"
   schedule_expression_timezone = local.schedule_timezone
+  end_date                     = local.start_end_before_holiday
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = "arn:aws:scheduler:::aws-sdk:ec2:startInstances"
+    role_arn = aws_iam_role.scheduler.arn
+    input    = jsonencode({ InstanceIds = [aws_instance.app.id] })
+
+    # If the call fails, try again for up to one hour
+    retry_policy {
+      maximum_event_age_in_seconds = 3600
+      maximum_retry_attempts       = 5
+    }
+  }
+}
+
+resource "aws_scheduler_schedule" "start_after_holiday" {
+  name                         = "${local.name_prefix}-schedule-start-after-holiday"
+  group_name                   = local.schedule_group_name
+  description                  = "Start the PROD server at 09:00 on working days from 26 December"
+  schedule_expression          = "cron(0 9 ? * MON-FRI *)"
+  schedule_expression_timezone = local.schedule_timezone
+  start_date                   = local.start_begin_after_holiday
 
   flexible_time_window {
     mode = "OFF"

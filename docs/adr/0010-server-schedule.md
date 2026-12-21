@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.3 |
-| Date | 11 December 2026 |
-| Redmine | #659097, #660635, #659161, #659169 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: resource names, the tagged schedule group and the one-time stops on weekday holidays added; 1.3: the schedule group moved to the storage layer |
+| Version | 1.4 |
+| Date | 21 December 2026 |
+| Redmine | #659097, #660635, #659161, #659169, #663914 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: resource names, the tagged schedule group and the one-time stops on weekday holidays added; 1.3: the schedule group moved to the storage layer; 1.4: no start on the 25 December holiday (start schedule with an end date and a second start schedule from 26 December) |
 
 ## Context
 
@@ -29,9 +29,10 @@ The schedules call EC2 directly and are created by Terraform in `infra/terraform
 | Resource | Name | What it does |
 | -------- | ---- | ------------ |
 | Schedule group | `trainee-30243-garighor-schedulegroup-server` | Holds the server schedules and carries the project tags, because a schedule cannot have tags |
-| Schedule | `trainee-30243-garighor-schedule-start` | `cron(0 9 ? * MON-FRI *)`; starts the server |
+| Schedule | `trainee-30243-garighor-schedule-start` | `cron(0 9 ? * MON-FRI *)`; starts the server; ends before 25 December 2026 (`end_date`) |
+| Schedule | `trainee-30243-garighor-schedule-start-after-holiday` | `cron(0 9 ? * MON-FRI *)`; starts the server from 26 December 2026 (`start_date`) |
 | Schedule | `trainee-30243-garighor-schedule-stop` | `cron(0 19 ? * MON-FRI *)`; stops the server |
-| Schedule | `trainee-30243-garighor-schedule-holiday-<yyyymmdd>` | One-time stop at 09:15 on a weekday holiday: 16 and 25 December 2026 |
+| Schedule | `trainee-30243-garighor-schedule-holiday-<yyyymmdd>` | One-time stop at 09:15 on a weekday holiday: 16 and 25 December 2026; on 25 December only a safety net |
 | IAM role | `trainee-30243-garighor-role-scheduler` | Trainee permissions boundary; trusted only by EventBridge Scheduler in this account; may start and stop only this server |
 
 If an EC2 call fails, the schedule retries up to 5 times within one hour.
@@ -40,12 +41,12 @@ If an EC2 call fails, the schedule retries up to 5 times within one hour.
 
 - The server runs about 10 hours on working days instead of all month.
 - The Friday 19:00 stop keeps the server off for the whole weekend.
-- Holidays are automated too: the one-time stop needs no manual change to the regular schedules.
+- Holidays are automated too: on 25 December no start schedule is active, so the server stays off the whole day.
 - The schedule is in code and is destroyed with everything else at handover.
 
 ## Consequences
 
 - The public IP changes on every start, because Elastic IPs are not allowed.
 - Stops before weekends and holidays are recorded in Redmine.
-- On a weekday holiday the server runs for about 15 minutes, from the 09:00 start until the 09:15 stop.
-- A new holiday is added to the `holidays` list in `scheduler.tf` and applied with Terraform.
+- On 16 December the 09:00 start still ran, so the server ran from 09:00:31 until the 09:15:37 stop. Since version 1.4 the start schedules skip the 25 December holiday, and the server does not run that day.
+- A new holiday needs its own gap between start schedules (`end_date` and `start_date`) and an entry in the `holidays` list in `scheduler.tf`, applied with Terraform.
