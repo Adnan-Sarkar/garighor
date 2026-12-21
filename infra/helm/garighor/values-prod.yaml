@@ -28,8 +28,3 @@ monitoring:
     snsTopicArn: arn:aws:sns:ap-south-1:072262450408:trainee-30243-garighor-sns-alerts
   grafana:
     nodePort: 30300
-
-# Drill #663916: wrong ingress class on purpose, to show that the smoke check stops a bad
-# release whose pods are healthy. Rolled back by promoting the previous release, then reverted.
-ingress:
-  className: traefk
