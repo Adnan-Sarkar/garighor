@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.5 |
-| Date | 18 December 2026 |
-| Redmine | #659097, #660635, #659160, #659214, #659215, #663712, #663744 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1); 1.4: dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2); 1.5: the ECR login renewal job also has a Kubernetes API token, and the credit alarm wording for unlimited mode (ADR 0017) |
+| Version | 1.6 |
+| Date | 22 December 2026 |
+| Redmine | #659097, #660635, #659160, #659214, #659215, #663712, #663744, #664292 |
+| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1); 1.4: dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2); 1.5: the ECR login renewal job also has a Kubernetes API token, and the credit alarm wording for unlimited mode (ADR 0017); 1.6: the CPU credit alarm watches the extra credits AWS bills instead of the credit balance |
 
 ## Context
 
@@ -75,5 +75,5 @@ The dashboard is one JSON file, `infra/helm/garighor/files/dashboards/garighor-o
 - DEV has no AWS role, so DEV logs stay in the cluster and are read with `kubectl logs`.
 - The uptime check runs only in working hours and skips planned stops and the first 15 minutes after a start, so it costs almost nothing and does not alarm at night. During a release the site can be down for a few minutes; if that lasts two checks, the site-down alarm emails, which is intended.
 - The uptime Lambda has no X-Ray tracing (Trivy AWS-0066, LOW; Semgrep `aws-lambda-x-ray-tracing-not-active`; both accepted in ADR 0011): tracing needs `xray:PutTraceSegments`, which the trainee boundary does not allow. Its result and logs are in CloudWatch.
-- The server runs in unlimited CPU credit mode (ADR 0017), so it keeps full speed when credits run out. The credit alarm then means extra CPU use is billed; it is the signal to check what is using the CPU.
+- The server runs in unlimited CPU credit mode (ADR 0017), so it keeps full speed when credits run out and a low credit balance is normal. The CPU alarm (`-alarm-cpu-credits-charged`) watches `CPUSurplusCreditsCharged` instead: it fires only when AWS bills extra credits, which is the signal to check what used the CPU.
 - A new Fluent Bit release means updating the tag and digest in `values.yaml`, then scanning again.

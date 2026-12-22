@@ -1,7 +1,7 @@
 # Monitoring from outside the server (ADR 0006). Prometheus and Grafana run on the server,
 # so they go quiet when the server itself fails. These AWS checks keep working then and
 # email the same alerts topic.
-#   - EC2 alarms: the server fails its status check, or runs out of CPU credits.
+#   - EC2 alarms: the server fails its status check, or AWS bills extra CPU credits.
 #   - Uptime check: a small Lambda opens the site every 5 minutes in working hours.
 
 locals {
@@ -38,24 +38,24 @@ resource "aws_cloudwatch_metric_alarm" "server_status" {
   tags = { Name = "${local.name_prefix}-alarm-server-status" }
 }
 
-resource "aws_cloudwatch_metric_alarm" "cpu_credits" {
-  alarm_name        = "${local.name_prefix}-alarm-cpu-credits-low"
-  alarm_description = "The GariGhor PROD server has almost no CPU credits left. In unlimited mode it keeps full speed, but extra CPU use is now billed (ADR 0017). Check what is using the CPU."
+resource "aws_cloudwatch_metric_alarm" "cpu_credits_charged" {
+  alarm_name        = "${local.name_prefix}-alarm-cpu-credits-charged"
+  alarm_description = "The GariGhor PROD server used more CPU than its earned credits cover, and AWS is billing the extra credits (unlimited mode, ADR 0017). Check what used the CPU."
 
   namespace           = "AWS/EC2"
-  metric_name         = "CPUCreditBalance"
+  metric_name         = "CPUSurplusCreditsCharged"
   dimensions          = { InstanceId = aws_instance.app.id }
-  statistic           = "Minimum"
+  statistic           = "Sum"
   period              = 300
-  evaluation_periods  = 3
-  threshold           = 20
-  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
 
   alarm_actions = local.alarm_actions
   ok_actions    = local.alarm_actions
 
-  tags = { Name = "${local.name_prefix}-alarm-cpu-credits-low" }
+  tags = { Name = "${local.name_prefix}-alarm-cpu-credits-charged" }
 }
 
 # --- Uptime check from outside ----------------------------------------------------------
