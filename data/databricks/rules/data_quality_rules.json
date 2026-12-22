@@ -1,13 +1,13 @@
 {
-  "version": "1.0",
+  "version": "1.1",
   "rules": [
     {"name": "bronze_files_present", "layer": "bronze", "dataset": "load", "type": "fail_when", "fail_when": "files = 0", "severity": "error",
      "description": "Each export day has a visits file and an invoices file"},
     {"name": "bronze_rows_loaded", "layer": "bronze", "dataset": "load", "type": "fail_when", "fail_when": "table_rows != file_rows", "severity": "error",
      "description": "Every row in the files is in the bronze table"},
 
-    {"name": "visits_not_empty", "layer": "silver", "dataset": "visits", "type": "not_empty", "severity": "error",
-     "description": "The day has at least one visit"},
+    {"name": "visits_not_empty", "layer": "silver", "dataset": "visits", "type": "not_empty", "severity": "warn",
+     "description": "The day has at least one visit; a quiet day is recorded, not failed"},
     {"name": "visits_required_fields", "layer": "silver", "dataset": "visits", "type": "fail_when",
      "fail_when": "visit_id IS NULL OR plate_hash IS NULL OR entered_at IS NULL OR updated_at IS NULL OR checked_in_by IS NULL", "severity": "error",
      "description": "Visit id, plate, check-in time, check-in user and update time are filled"},

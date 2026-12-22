@@ -39,9 +39,21 @@ resources:
           default: "50"
         - name: job_run_id
           default: "{{job.run_id}}"
+        # The server does not run on this holiday, so there is no export to load (ADR 0010)
+        - name: holiday
+          default: "2026-12-25"
       tasks:
+        # On the holiday the three steps are skipped and the run ends without a failure email
+        - task_key: working_day
+          condition_task:
+            op: NOT_EQUAL
+            left: "{{job.start_time.iso_date}}"
+            right: "{{job.parameters.holiday}}"
         - task_key: bronze
           max_retries: 0
+          depends_on:
+            - task_key: working_day
+              outcome: "true"
           notebook_task:
             notebook_path: ./notebooks/bronze.py
         - task_key: silver
