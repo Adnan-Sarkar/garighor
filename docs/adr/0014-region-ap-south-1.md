@@ -1,12 +1,12 @@
 # ADR 0014: Run all AWS resources in one region, ap-south-1 (Mumbai)
 
-| Item    | Value                                  |
-| ------- | -------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2 |
-| Version | 1.0                                    |
-| Date    | 7 December 2026                        |
-| Redmine | #659141                                |
-| Changes | 1.0: first version                     |
+| Item    | Value                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 2                                                       |
+| Version | 1.1                                                                                      |
+| Date    | 22 December 2026                                                                         |
+| Redmine | #659141, #664294                                                                         |
+| Changes | **1.0:** first version<br>**1.1:** status set to Accepted after approval at Checkpoint 2 |
 
 ## Context
 

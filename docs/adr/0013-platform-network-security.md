@@ -1,12 +1,12 @@
 # ADR 0013: Network and security choices for the PROD platform
 
-| Item    | Value                                  |
-| ------- | -------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2 |
-| Version | 1.0                                    |
-| Date    | 7 December 2026                        |
-| Redmine | #659141                                |
-| Changes | 1.0: first version                     |
+| Item    | Value                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 2                                                       |
+| Version | 1.1                                                                                      |
+| Date    | 22 December 2026                                                                         |
+| Redmine | #659141, #664294                                                                         |
+| Changes | **1.0:** first version<br>**1.1:** status set to Accepted after approval at Checkpoint 2 |
 
 ## Context
 
@@ -26,16 +26,16 @@ The PROD platform (`infra/terraform/platform/`, ADR 0012) must follow the AWS gu
 
 ## Decision
 
-| Area           | Decision                                                                                                                                                                                                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Area           | Decision                                                                                                                                                                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Network        | VPC `trainee-30243-garighor-vpc-main` 10.15.0.0/16, registered on the allocation sheet; one public subnet `-subnet-public-a` 10.15.1.0/24 in ap-south-1a, where t3a.medium is offered; internet gateway; no NAT gateway                                                         |
-| Server address | Public IP given at each start (`map_public_ip_on_launch`)                                                                                                                                                                                                                        |
-| Default group  | The VPC's default security group has no rules, so nothing can use it by accident                                                                                                                                                                                                 |
+| Server address | Public IP given at each start (`map_public_ip_on_launch`)                                                                                                                                                                                                                       |
+| Default group  | The VPC's default security group has no rules, so nothing can use it by accident                                                                                                                                                                                                |
 | Security group | `-sg-app` allows inbound 80 and 443 and outbound 80 and 443 only; no 22, no 6443; rules are written inside the group                                                                                                                                                            |
-| Flow logs      | Not enabled                                                                                                                                                                                                                                                                      |
+| Flow logs      | Not enabled                                                                                                                                                                                                                                                                     |
 | Server role    | `-role-app` with the boundary: ECR pull for `-ecr-*`, read and write (no delete) on `-s3-backup`, parameters under `/trainee-30243/garighor/`, the SSM agent, logs under `/trainee-30243/garighor/`; `*` only where AWS has no resource-level permission (ECR login, SSM agent) |
-| Alert topic    | `-sns-alerts`, not encrypted at rest, with an email subscription                                                                                                                                                                                                                 |
-| Alert email    | Kept in the git-ignored `terraform.tfvars`; `terraform.tfvars.example` is committed; Terraform asks for the address if it is missing, and a validation rule rejects an invalid or example address                                                                              |
+| Alert topic    | `-sns-alerts`, not encrypted at rest, with an email subscription                                                                                                                                                                                                                |
+| Alert email    | Kept in the git-ignored `terraform.tfvars`; `terraform.tfvars.example` is committed; Terraform asks for the address if it is missing, and a validation rule rejects an invalid or example address                                                                               |
 
 ## Why
 

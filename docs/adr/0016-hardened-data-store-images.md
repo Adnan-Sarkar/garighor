@@ -1,12 +1,12 @@
 # ADR 0016: Harden the Postgres, Redis, Mailpit and Grafana images on top of the official images
 
-| Item    | Value                                                    |
-| ------- | -------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 2                   |
-| Version | 1.1                                                      |
-| Date    | 15 December 2026                                         |
-| Redmine | #661554, #659214                                         |
-| Changes | 1.0: first version; 1.1: Grafana image added (WBS 3.2.1) |
+| Item    | Value                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Status  | Accepted, approved at Checkpoint 2                                                                                                   |
+| Version | 1.2                                                                                                                                  |
+| Date    | 22 December 2026                                                                                                                     |
+| Redmine | #661554, #659214, #664294                                                                                                            |
+| Changes | **1.0:** first version<br>**1.1:** Grafana image added (WBS 3.2.1)<br>**1.2:** status set to Accepted after approval at Checkpoint 2 |
 
 ## Context
 

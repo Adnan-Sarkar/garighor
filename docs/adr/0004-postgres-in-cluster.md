@@ -1,12 +1,12 @@
 # ADR 0004: Run one Postgres in the cluster with a database per service
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.1 |
-| Date | 5 December 2026 |
-| Redmine | #659097, #660635 |
-| Changes | 1.1: version added to the header; the decision is unchanged |
+| Item    | Value                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                |
+| Version | 1.2                                                                                                                               |
+| Date    | 22 December 2026                                                                                                                  |
+| Redmine | #659097, #660635, #664294                                                                                                         |
+| Changes | **1.1:** version added to the header; the decision is unchanged<br>**1.2:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 
@@ -14,11 +14,11 @@ Each API service owns its data (handbook section 3.1). The AWS guideline does no
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| Amazon RDS | Managed backups and patching | Not in the allowed services; extra cost |
-| One Postgres per service | Strong isolation | Four instances do not fit in the memory budget |
-| One Postgres, four databases, four logins | Fits the server; ownership enforced by separate logins | One instance is a shared point of failure |
+| Option                                    | For                                                    | Against                                        |
+| ----------------------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
+| Amazon RDS                                | Managed backups and patching                           | Not in the allowed services; extra cost        |
+| One Postgres per service                  | Strong isolation                                       | Four instances do not fit in the memory budget |
+| One Postgres, four databases, four logins | Fits the server; ownership enforced by separate logins | One instance is a shared point of failure      |
 
 ## Decision
 

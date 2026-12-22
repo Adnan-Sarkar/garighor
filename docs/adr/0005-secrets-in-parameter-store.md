@@ -1,12 +1,12 @@
 # ADR 0005: Keep secrets in SSM Parameter Store
 
-| Item    | Value                                                                                                                                                                           |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 1                                                                                                                                          |
-| Version | 1.4                                                                                                                                                                             |
-| Date    | 15 December 2026                                                                                                                                                                |
-| Redmine | #659097, #660635, #659156, #662417, #659214                                                                                                                                     |
-| Changes | 1.1: version added to the header; 1.2: secret generation, loading and rotation; 1.3: separate DEV secrets and restrict PROD parameter access; 1.4: Grafana admin password added |
+| Item    | Value                                                                                                                                                                                                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                                                                                                                                                      |
+| Version | 1.5                                                                                                                                                                                                                                                                     |
+| Date    | 22 December 2026                                                                                                                                                                                                                                                        |
+| Redmine | #659097, #660635, #659156, #662417, #659214, #664294                                                                                                                                                                                                                    |
+| Changes | **1.1:** version added to the header<br>**1.2:** secret generation, loading and rotation<br>**1.3:** separate DEV secrets and restrict PROD parameter access<br>**1.4:** Grafana admin password added<br>**1.5:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 

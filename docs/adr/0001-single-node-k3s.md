@@ -1,12 +1,12 @@
 # ADR 0001: Run Kubernetes as single-node k3s in DEV and PROD
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.1 |
-| Date | 5 December 2026 |
-| Redmine | #659097, #660635 |
-| Changes | 1.1: version added to the header; the decision is unchanged |
+| Item    | Value                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                |
+| Version | 1.2                                                                                                                               |
+| Date    | 22 December 2026                                                                                                                  |
+| Redmine | #659097, #660635, #664294                                                                                                         |
+| Changes | **1.1:** version added to the header; the decision is unchanged<br>**1.2:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 
@@ -14,12 +14,12 @@ Must-haves 1 and 3 require every part to run in containers on Kubernetes in both
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| Amazon EKS | Managed control plane | Not in the allowed services; control plane and load balancer cost |
-| kubeadm | Standard upstream Kubernetes | Heavier on one 4 GB node; more to install and maintain |
-| Minikube or kind in DEV, something else in PROD | Easy on a laptop | DEV and PROD would differ |
-| k3s on both | Small memory footprint, single binary, bundled Traefik ingress | Single node: no node-level redundancy |
+| Option                                          | For                                                            | Against                                                           |
+| ----------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Amazon EKS                                      | Managed control plane                                          | Not in the allowed services; control plane and load balancer cost |
+| kubeadm                                         | Standard upstream Kubernetes                                   | Heavier on one 4 GB node; more to install and maintain            |
+| Minikube or kind in DEV, something else in PROD | Easy on a laptop                                               | DEV and PROD would differ                                         |
+| k3s on both                                     | Small memory footprint, single binary, bundled Traefik ingress | Single node: no node-level redundancy                             |
 
 ## Decision
 

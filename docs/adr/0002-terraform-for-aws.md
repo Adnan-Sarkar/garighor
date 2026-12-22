@@ -1,12 +1,12 @@
 # ADR 0002: Build AWS with Terraform and DEV with Vagrant
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.1 |
-| Date | 5 December 2026 |
-| Redmine | #659097, #660635 |
-| Changes | 1.1: version added to the header; the decision is unchanged |
+| Item    | Value                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                |
+| Version | 1.2                                                                                                                               |
+| Date    | 22 December 2026                                                                                                                  |
+| Redmine | #659097, #660635, #664294                                                                                                         |
+| Changes | **1.1:** version added to the header; the decision is unchanged<br>**1.2:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 
@@ -14,11 +14,11 @@ Must-have 2 requires everything to be built from code, and the AWS guideline tre
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| AWS CloudFormation | Native to AWS | AWS only; nothing for the DEV VM |
-| Pulumi | Real programming languages | Extra runtime and state service to learn |
-| Terraform | Widely used; default tags set once in the provider; plan before apply | State must be stored and protected |
+| Option             | For                                                                   | Against                                  |
+| ------------------ | --------------------------------------------------------------------- | ---------------------------------------- |
+| AWS CloudFormation | Native to AWS                                                         | AWS only; nothing for the DEV VM         |
+| Pulumi             | Real programming languages                                            | Extra runtime and state service to learn |
+| Terraform          | Widely used; default tags set once in the provider; plan before apply | State must be stored and protected       |
 
 ## Decision
 
