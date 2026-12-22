@@ -123,7 +123,18 @@ if [ "$MODE" = "recovery" ]; then
   echo "Recovery environment ready. Applications and backups are disabled."
 else
   # Healthy pods are not enough: check the site through the ingress as the gate uses it.
-  # A failed smoke check fails the deploy; roll back by promoting the previous release.
   echo "9. Smoke check"
-  bash "$WORK_DIR/smoke-check.sh"
+
+  if ! bash "$WORK_DIR/smoke-check.sh"; then
+    # A failed smoke check puts the previous release back at once, then fails the deploy
+    echo "10. Smoke check failed: rolling back to the previous release"
+    helm rollback garighor --namespace garighor --wait --timeout 15m
+    helm history garighor --namespace garighor --max 3
+
+    echo "11. Smoke check after the rollback"
+    bash "$WORK_DIR/smoke-check.sh"
+
+    echo "The previous release is back. This deploy is marked as failed."
+    exit 1
+  fi
 fi
