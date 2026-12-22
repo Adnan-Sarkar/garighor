@@ -3,17 +3,17 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Accepted, approved by the instructor on 18 December 2026 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Date | 22 December 2026 |
-| Redmine | #659221, #663744, #664292 |
-| Changes | 1.0: first version; 1.1: the credit balance alarm replaced by an alarm on billed extra credits, as the instructor asked on 21 December 2026 |
+| Redmine | #659221, #663744, #664292, #659227 |
+| Changes | 1.0: first version; 1.1: the credit balance alarm replaced by an alarm on billed extra credits, as the instructor asked on 21 December 2026; 1.2: the recovery drill reference points to the Recovery Plan and Test Report |
 
 ## Context
 
 The PROD server is one t3a.medium (ADR 0001, ADR 0014). In standard credit mode it earns credits for 20% of each vCPU and slows down to that level when its credits run out. This happened several times:
 
 - 15 December: a release ran with no credits left, CPU steal was about 80% and the load about 39, so the new pods did not become Ready and Helm rolled the release back.
-- Recovery drill (section 11 of the specification): credit balance close to zero, load 41.58 and CPU steal 78% during startup.
+- Recovery drill on 14 December (Recovery Plan and Test Report, `docs/07-recovery.md`, section 5): credit balance close to zero, load 41.58 and CPU steal 78% during startup.
 - 18 December: the `cpu-credits-low` alarm emailed during the working day.
 
 The server stops every evening, so each morning start, release and restore begins with few credits. The instance type cannot change: the AWS guideline allows one t3a.medium.
