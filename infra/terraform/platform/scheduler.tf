@@ -10,6 +10,14 @@ locals {
   # and a one-time schedule stops the server at 09:15 as a safety net.
   holidays = toset(["2026-12-16", "2026-12-25"])
 
+  # The one-time 09:15 stop is made only for holidays that are still ahead (09:15 Dhaka
+  # is 03:15 UTC). A one-time schedule with a past date runs as soon as it is created,
+  # so a rebuild would stop the new server at once.
+  holiday_stops = toset([
+    for day in local.holidays : day
+    if timecmp("${day}T03:15:00Z", plantimestamp()) > 0
+  ])
+
   # The server must not start on the 25 December holiday. The first start schedule ends
   # at the start of 25 December and the second one begins on 26 December (times in UTC).
   start_end_before_holiday  = "2026-12-24T18:00:00Z" # 25 Dec 00:00 Dhaka
@@ -138,7 +146,7 @@ resource "aws_scheduler_schedule" "stop" {
 }
 
 resource "aws_scheduler_schedule" "holiday_stop" {
-  for_each = local.holidays
+  for_each = local.holiday_stops
 
   name                         = "${local.name_prefix}-schedule-holiday-${replace(each.key, "-", "")}"
   group_name                   = local.schedule_group_name
