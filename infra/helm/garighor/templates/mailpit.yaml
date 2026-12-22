@@ -20,8 +20,10 @@ spec:
         {{- include "garighor.podLabels" (dict "root" $ "name" "mailpit") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 65534 "group" 65534) | nindent 6 }}
+      {{- with .Values.image.pullSecret }}
       imagePullSecrets:
-        - name: {{ .Values.image.pullSecret }}
+        - name: {{ . }}
+      {{- end }}
       containers:
         - name: mailpit
           image: {{ include "garighor.image" (dict "root" $ "name" "mailpit") }}

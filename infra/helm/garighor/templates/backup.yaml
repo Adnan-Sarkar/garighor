@@ -39,8 +39,10 @@ spec:
           hostNetwork: true
           dnsPolicy: ClusterFirstWithHostNet
           restartPolicy: Never
+          {{- with .Values.image.pullSecret }}
           imagePullSecrets:
-            - name: {{ .Values.image.pullSecret }}
+            - name: {{ . }}
+          {{- end }}
           initContainers:
             # 1. Save each database to /backup/<database>.dump
             - name: dump

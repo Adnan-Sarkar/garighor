@@ -8,7 +8,8 @@ image:
   tag: ""
   # Digest of each part's image (part name: sha256:...), set by the deploy scripts
   digests: {}
-  # Docker registry Secret that holds the ECR login
+  # Docker registry Secret that holds the ECR login (DEV). PROD sets it empty: there the
+  # kubelet gets a fresh ECR login from the server role on every pull (server-deploy.sh)
   pullSecret: ecr-pull
 
 replicas: 1
@@ -204,17 +205,6 @@ backup:
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 500m, memory: 256Mi }
-
-# Renew the ECR pull login in the ecr-pull Secret (Incident #663699)
-ecrRefresh:
-  enabled: false
-  # Every hour at five past, Asia/Dhaka (siteTimezone). The ECR login lasts 12 hours,
-  # so the first run after the 9:00 start renews it before the pods need it again.
-  schedule: "5 * * * *"
-  region: ap-south-1
-  resources:
-    requests: { cpu: 20m, memory: 64Mi }
-    limits: { cpu: 300m, memory: 256Mi }
 
 # Daily export to the raw data bucket (spec section 13), PROD only
 export:

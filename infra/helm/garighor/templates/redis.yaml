@@ -20,8 +20,10 @@ spec:
         {{- include "garighor.podLabels" (dict "root" $ "name" "redis") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 999 "group" 1000) | nindent 6 }}
+      {{- with .Values.image.pullSecret }}
       imagePullSecrets:
-        - name: {{ .Values.image.pullSecret }}
+        - name: {{ . }}
+      {{- end }}
       containers:
         - name: redis
           image: {{ include "garighor.image" (dict "root" $ "name" "redis") }}

@@ -408,8 +408,10 @@ spec:
         {{- include "garighor.podLabels" (dict "root" $ "name" "grafana") | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" 472 "group" 472) | nindent 6 }}
+      {{- with .Values.image.pullSecret }}
       imagePullSecrets:
-        - name: {{ .Values.image.pullSecret }}
+        - name: {{ . }}
+      {{- end }}
       containers:
         - name: grafana
           image: {{ include "garighor.image" (dict "root" $ "name" "grafana") }}
