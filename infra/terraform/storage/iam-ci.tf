@@ -96,6 +96,20 @@ data "aws_iam_policy_document" "ci" {
     resources = ["arn:aws:ssm:${var.region}::document/AWS-RunShellScript"]
   }
 
+  # Restore PROD: list the backup folders to find the newest complete backup.
+  # Folder and file names only; the role cannot read the backup files.
+  statement {
+    sid       = "BackupFolderList"
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.this["backup"].arn]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["postgres/*"]
+    }
+  }
+
   # These two actions do not support resource-level permissions
   statement {
     sid = "DeployReadResult"
