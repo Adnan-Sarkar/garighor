@@ -1,12 +1,12 @@
 # ADR 0010: Stop and start the server on a schedule
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.4 |
-| Date | 21 December 2026 |
-| Redmine | #659097, #660635, #659161, #659169, #663914 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: resource names, the tagged schedule group and the one-time stops on weekday holidays added; 1.3: the schedule group moved to the storage layer; 1.4: no start on the 25 December holiday (start schedule with an end date and a second start schedule from 26 December) |
+| Item    | Value                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                                                                                                                                                                                                                                                                                                                |
+| Version | 1.5                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Date    | 22 December 2026                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Redmine | #659097, #660635, #659161, #659169, #663914, #664294                                                                                                                                                                                                                                                                                                                                                                              |
+| Changes | **1.1:** version added to the header; the decision is unchanged<br>**1.2:** resource names, the tagged schedule group and the one-time stops on weekday holidays added<br>**1.3:** the schedule group moved to the storage layer<br>**1.4:** no start on the 25 December holiday (start schedule with an end date and a second start schedule from 26 December)<br>**1.5:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 
@@ -14,11 +14,11 @@ Must-have 9 requires low cost. The AWS guideline requires the server to stop at 
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| Manual stop and start | No setup | Easy to forget; not automated |
-| Lambda function on a schedule | Flexible | Code to write and maintain |
-| EventBridge Scheduler calling EC2 start and stop | Allowed service; no code; defined in Terraform | Fixed times |
+| Option                                           | For                                            | Against                       |
+| ------------------------------------------------ | ---------------------------------------------- | ----------------------------- |
+| Manual stop and start                            | No setup                                       | Easy to forget; not automated |
+| Lambda function on a schedule                    | Flexible                                       | Code to write and maintain    |
+| EventBridge Scheduler calling EC2 start and stop | Allowed service; no code; defined in Terraform | Fixed times                   |
 
 ## Decision
 
@@ -26,14 +26,14 @@ EventBridge Scheduler starts the server at 09:00 and stops it at 19:00 Asia/Dhak
 
 The schedules call EC2 directly and are created by Terraform in `infra/terraform/platform/scheduler.tf`. Their schedule group is created in `infra/terraform/storage/scheduler-group.tf`, because the trainee access policy does not allow deleting a group, and a rebuild of `platform/` must run without errors (ADR 0012):
 
-| Resource | Name | What it does |
-| -------- | ---- | ------------ |
-| Schedule group | `trainee-30243-garighor-schedulegroup-server` | Holds the server schedules and carries the project tags, because a schedule cannot have tags |
-| Schedule | `trainee-30243-garighor-schedule-start` | `cron(0 9 ? * MON-FRI *)`; starts the server; ends before 25 December 2026 (`end_date`) |
-| Schedule | `trainee-30243-garighor-schedule-start-after-holiday` | `cron(0 9 ? * MON-FRI *)`; starts the server from 26 December 2026 (`start_date`) |
-| Schedule | `trainee-30243-garighor-schedule-stop` | `cron(0 19 ? * MON-FRI *)`; stops the server |
-| Schedule | `trainee-30243-garighor-schedule-holiday-<yyyymmdd>` | One-time stop at 09:15 on a weekday holiday: 16 and 25 December 2026; on 25 December only a safety net |
-| IAM role | `trainee-30243-garighor-role-scheduler` | Trainee permissions boundary; trusted only by EventBridge Scheduler in this account; may start and stop only this server |
+| Resource       | Name                                                  | What it does                                                                                                             |
+| -------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Schedule group | `trainee-30243-garighor-schedulegroup-server`         | Holds the server schedules and carries the project tags, because a schedule cannot have tags                             |
+| Schedule       | `trainee-30243-garighor-schedule-start`               | `cron(0 9 ? * MON-FRI *)`; starts the server; ends before 25 December 2026 (`end_date`)                                  |
+| Schedule       | `trainee-30243-garighor-schedule-start-after-holiday` | `cron(0 9 ? * MON-FRI *)`; starts the server from 26 December 2026 (`start_date`)                                        |
+| Schedule       | `trainee-30243-garighor-schedule-stop`                | `cron(0 19 ? * MON-FRI *)`; stops the server                                                                             |
+| Schedule       | `trainee-30243-garighor-schedule-holiday-<yyyymmdd>`  | One-time stop at 09:15 on a weekday holiday: 16 and 25 December 2026; on 25 December only a safety net                   |
+| IAM role       | `trainee-30243-garighor-role-scheduler`               | Trainee permissions boundary; trusted only by EventBridge Scheduler in this account; may start and stop only this server |
 
 If an EC2 call fails, the schedule retries up to 5 times within one hour.
 

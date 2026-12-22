@@ -1,12 +1,12 @@
 # ADR 0009: Protect main and merge through pull requests
 
-| Item    | Value                                                                                                                        |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Proposed, for approval at Checkpoint 1                                                                                       |
-| Version | 1.2                                                                                                                          |
-| Date    | 15 December 2026                                                                                                             |
-| Redmine | #659097, #660635, #659210                                                                                                    |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: the ruleset also requires the CI check "All checks passed" |
+| Item    | Value                                                                                                                                                                                                    |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                                                                                       |
+| Version | 1.3                                                                                                                                                                                                      |
+| Date    | 22 December 2026                                                                                                                                                                                         |
+| Redmine | #659097, #660635, #659210, #664294                                                                                                                                                                       |
+| Changes | **1.1:** version added to the header; the decision is unchanged<br>**1.2:** the ruleset also requires the CI check "All checks passed"<br>**1.3:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 

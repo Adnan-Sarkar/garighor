@@ -1,12 +1,12 @@
 # ADR 0006: Monitor with Prometheus and Grafana, keep logs in CloudWatch
 
-| Item | Value |
-| ---- | ----- |
-| Status | Proposed, for approval at Checkpoint 1 |
-| Version | 1.7 |
-| Date | 22 December 2026 |
-| Redmine | #659097, #660635, #659160, #659214, #659215, #663712, #663744, #664292, #663918 |
-| Changes | 1.1: version added to the header; the decision is unchanged; 1.2: log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4); 1.3: how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1); 1.4: dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2); 1.5: the ECR login renewal job also has a Kubernetes API token, and the credit alarm wording for unlimited mode (ADR 0017); 1.6: the CPU credit alarm watches the extra credits AWS bills instead of the credit balance; 1.7: the ECR login renewal job and its token are removed (ADR 0015) |
+| Item    | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Version | 1.8                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Date    | 22 December 2026                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Redmine | #659097, #660635, #659160, #659214, #659215, #663712, #663744, #664292, #663918, #664294                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Changes | **1.1:** version added to the header; the decision is unchanged<br>**1.2:** log forwarder chosen: Fluent Bit in the Helm chart (WBS 2.4.4)<br>**1.3:** how Prometheus, Alertmanager and Grafana are installed (WBS 3.2.1)<br>**1.4:** dashboard and alert rules as code, and the site checked from outside the server (WBS 3.2.2)<br>**1.5:** the ECR login renewal job also has a Kubernetes API token, and the credit alarm wording for unlimited mode (ADR 0017)<br>**1.6:** the CPU credit alarm watches the extra credits AWS bills instead of the credit balance<br>**1.7:** the ECR login renewal job and its token are removed (ADR 0015)<br>**1.8:** status set to Accepted after approval at Checkpoint 1 |
 
 ## Context
 
@@ -16,33 +16,33 @@ On the server, k3s writes the container logs to `/var/log/containers`, readable 
 
 ## Options
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| CloudWatch only | No components in the cluster | Weak per-service metrics and dashboards |
-| Prometheus, Grafana and Loki | All in the cluster | Loki adds memory on a 4 GB server |
-| Prometheus, Grafana, Alertmanager, plus CloudWatch Logs and an EC2 alarm | Full service metrics; logs and server alarm outside the server | Two places to look |
+| Option                                                                   | For                                                            | Against                                 |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------- | --------------------------------------- |
+| CloudWatch only                                                          | No components in the cluster                                   | Weak per-service metrics and dashboards |
+| Prometheus, Grafana and Loki                                             | All in the cluster                                             | Loki adds memory on a 4 GB server       |
+| Prometheus, Grafana, Alertmanager, plus CloudWatch Logs and an EC2 alarm | Full service metrics; logs and server alarm outside the server | Two places to look                      |
 
 ### Log forwarder (WBS 2.4.4)
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| CloudWatch agent installed on the server at boot | AWS's own agent | Outside Kubernetes and the deploy pipeline; changed only by rebuilding the server; uses more memory |
-| Fluent Bit pod in the Helm chart | Deployed, updated and rolled back with the app through the pipeline; small memory use; sends each part to its own log group | Needs root and host networking (see Consequences) |
+| Option                                           | For                                                                                                                         | Against                                                                                             |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| CloudWatch agent installed on the server at boot | AWS's own agent                                                                                                             | Outside Kubernetes and the deploy pipeline; changed only by rebuilding the server; uses more memory |
+| Fluent Bit pod in the Helm chart                 | Deployed, updated and rolled back with the app through the pipeline; small memory use; sends each part to its own log group | Needs root and host networking (see Consequences)                                                   |
 
 Images checked with Trivy 0.74.0 (HIGH and CRITICAL, fixable only, vulnerability database of 9 December 2026) on 10 December 2026:
 
-| Image | Result |
-| ----- | ------ |
-| `fluent/fluent-bit:5.2.1` (official) | 3 findings in Debian packages (openssl, zstd); the image is distroless, so a thin layer cannot update them |
-| `public.ecr.aws/aws-observability/aws-for-fluent-bit:stable` (2.34.3) | Clean, but runs the old Fluent Bit 1.9.10 |
-| `public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.12` | Clean; runs Fluent Bit 5.1.5 |
+| Image                                                                 | Result                                                                                                     |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `fluent/fluent-bit:5.2.1` (official)                                  | 3 findings in Debian packages (openssl, zstd); the image is distroless, so a thin layer cannot update them |
+| `public.ecr.aws/aws-observability/aws-for-fluent-bit:stable` (2.34.3) | Clean, but runs the old Fluent Bit 1.9.10                                                                  |
+| `public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.12`          | Clean; runs Fluent Bit 5.1.5                                                                               |
 
 ### Installing Prometheus, Alertmanager and Grafana (WBS 3.2.1)
 
-| Option | For | Against |
-| ------ | --- | ------- |
-| kube-prometheus-stack chart | Many ready dashboards and rules | Operator, node exporter and kube-state-metrics add memory and images on a 4 GB server shared with the app; many settings we would not use |
-| Own templates in the GariGhor chart | Only three pods; every setting is in our repository and goes through the same pipeline, rollback and Trivy scan as the app | Dashboards and rules are written by us |
+| Option                              | For                                                                                                                        | Against                                                                                                                                   |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| kube-prometheus-stack chart         | Many ready dashboards and rules                                                                                            | Operator, node exporter and kube-state-metrics add memory and images on a 4 GB server shared with the app; many settings we would not use |
+| Own templates in the GariGhor chart | Only three pods; every setting is in our repository and goes through the same pipeline, rollback and Trivy scan as the app | Dashboards and rules are written by us                                                                                                    |
 
 ## Decision
 
