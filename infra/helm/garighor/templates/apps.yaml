@@ -27,8 +27,10 @@ spec:
         {{- include "garighor.podLabels" (dict "root" $ "name" $name) | nindent 8 }}
     spec:
       {{- include "garighor.podSecurity" (dict "user" $app.user "group" $app.user) | nindent 6 }}
+      {{- with $.Values.image.pullSecret }}
       imagePullSecrets:
-        - name: {{ $.Values.image.pullSecret }}
+        - name: {{ . }}
+      {{- end }}
       {{- if $app.waitForPostgres }}
       # The API creates its tables at start and stops if Postgres is not up yet,
       # so this first container waits until Postgres answers. -U is needed because
