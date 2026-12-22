@@ -33,7 +33,7 @@ All times are Asia/Dhaka. Laptop commands run in Git Bash; `databricks bundle` c
 
 ```mermaid
 flowchart LR
-    gate["Gate app<br/>sessions_db, billing_db"] -->|"18:00 export CronJob<br/>rows changed since the last export"| s3["S3 raw bucket<br/>&lt;entity&gt;/date=YYYY-MM-DD/"]
+    gate["Gate app<br/>sessions_db, billing_db"] -->|"18:00 export CronJob<br/>rows changed since the last export"| s3["S3 raw bucket<br/>visits, invoices<br/>date=YYYY-MM-DD/"]
     gate -->|"same files, overwrite=false"| vol["Databricks volume<br/>workspace.garighor.raw"]
     vol -->|"18:30 job, run_date"| bronze["bronze_visits<br/>bronze_invoices"]
     bronze -->|"MERGE on id"| silver["silver_visits<br/>silver_invoices"]
