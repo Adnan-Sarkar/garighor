@@ -3,10 +3,10 @@
 | Item | Value |
 | ---- | ----- |
 | Status | Accepted, approved by the instructor on 18 December 2026 |
-| Version | 1.0 |
-| Date | 18 December 2026 |
-| Redmine | #659221, #663744 |
-| Changes | 1.0: first version |
+| Version | 1.1 |
+| Date | 22 December 2026 |
+| Redmine | #659221, #663744, #664292 |
+| Changes | 1.0: first version; 1.1: the credit balance alarm replaced by an alarm on billed extra credits, as the instructor asked on 21 December 2026 |
 
 ## Context
 
@@ -40,5 +40,5 @@ The PROD server runs in unlimited mode: `cpu_credits = "unlimited"` in `infra/te
 
 - When the server uses more CPU than its earned credits, AWS bills the extra credits (surplus credits) per vCPU-hour. Surplus credits still owed when the server stops each evening are billed at the stop.
 - The cost is visible in Cost Explorer under the CPU credits usage type, and is reported in the cost check and in `docs/08-cost-report.md`.
-- The `cpu-credits-low` alarm stays. In unlimited mode it means extra CPU use is now billed, not that the server is slow.
+- The `cpu-credits-low` alarm (credit balance below 20) was always in alarm in unlimited mode, because a low balance is normal there. On 22 December it was replaced by `cpu-credits-charged`: it watches `CPUSurplusCreditsCharged` (Sum over 5 minutes above 0), so it stays OK in normal use and fires only when AWS bills extra credits. AWS bills them when they exceed what the server can earn in 24 hours, or when the server stops.
 - The DEV VM is not affected.
