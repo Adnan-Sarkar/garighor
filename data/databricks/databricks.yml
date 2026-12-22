@@ -49,8 +49,10 @@ resources:
             op: NOT_EQUAL
             left: "{{job.start_time.iso_date}}"
             right: "{{job.parameters.holiday}}"
+        # Serverless auto-optimization would retry a failed task once more; a failed check must run and email only once
         - task_key: bronze
           max_retries: 0
+          disable_auto_optimization: true
           depends_on:
             - task_key: working_day
               outcome: "true"
@@ -58,12 +60,14 @@ resources:
             notebook_path: ./notebooks/bronze.py
         - task_key: silver
           max_retries: 0
+          disable_auto_optimization: true
           depends_on:
             - task_key: bronze
           notebook_task:
             notebook_path: ./notebooks/silver.py
         - task_key: gold
           max_retries: 0
+          disable_auto_optimization: true
           depends_on:
             - task_key: silver
           notebook_task:
