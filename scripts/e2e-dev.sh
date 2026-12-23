@@ -28,15 +28,30 @@ echo "3. Opening a local port to Mailpit"
 
 kubectl port-forward --namespace garighor service/mailpit 8025:8025 > /dev/null 2>&1 &
 FORWARD_PID=$!
-trap 'kill "$FORWARD_PID"' EXIT
+trap 'kill "$FORWARD_PID"; rm -f garighor-tls.crt' EXIT
 sleep 5
 
-echo "4. Running the end-to-end check"
+echo "4. Reading the HTTPS certificate, so Node.js trusts it"
 
-export USERS_URL="http://$NODE_IP"
-export SPACES_URL="http://$NODE_IP"
-export SESSIONS_URL="http://$NODE_IP"
-export BILLING_URL="http://$NODE_IP"
+kubectl get secret garighor-tls --namespace garighor \
+  --output jsonpath='{.data.tls\.crt}' | base64 --decode > garighor-tls.crt
+export NODE_EXTRA_CA_CERTS="$PWD/garighor-tls.crt"
+
+echo "5. Checking that HTTP sends the browser to HTTPS"
+
+HTTP_STATUS=$(curl --silent --output /dev/null --write-out "%{http_code}" "http://$NODE_IP/")
+echo "   HTTP answers $HTTP_STATUS"
+if [ "$HTTP_STATUS" != "302" ]; then
+  echo "Expected 302, a redirect to HTTPS"
+  exit 1
+fi
+
+echo "6. Running the end-to-end check"
+
+export USERS_URL="https://$NODE_IP"
+export SPACES_URL="https://$NODE_IP"
+export SESSIONS_URL="https://$NODE_IP"
+export BILLING_URL="https://$NODE_IP"
 export MAILPIT_URL="http://127.0.0.1:8025"
 
 node scripts/e2e.mjs

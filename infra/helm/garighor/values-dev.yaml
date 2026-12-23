@@ -1,6 +1,10 @@
 # DEV: the Vagrant VM
 replicas: 1
 
+# The laptop reaches HTTPS in the VM on port 8443 (infra/vagrant/Vagrantfile)
+ingress:
+  httpsPort: "8443"
+
 postgres:
   storage: 1Gi
 

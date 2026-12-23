@@ -1,11 +1,11 @@
 # Decision records
 
-| Item    | Value                                                                                                                                                                                                                                                              |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Version | 1.6                                                                                                                                                                                                                                                                |
-| Date    | 22 December 2026                                                                                                                                                                                                                                                   |
-| Redmine | #659097, #660635, #659141, #661554, #659214, #663744, #664294                                                                                                                                                                                                      |
-| Changes | **1.1:** version and date added to the header<br>**1.2:** ADR 0012 to 0015 added<br>**1.3:** ADR 0016 added<br>**1.4:** ADR 0016 title now includes Grafana<br>**1.5:** ADR 0017 added<br>**1.6:** ADR 0001 to 0016 accepted after approval at Checkpoints 1 and 2 |
+| Item    | Value                                                                                                                                                                                                                                                                                         |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Version | 1.7                                                                                                                                                                                                                                                                                           |
+| Date    | 23 December 2026                                                                                                                                                                                                                                                                              |
+| Redmine | #659097, #660635, #659141, #661554, #659214, #663744, #664294, #663919                                                                                                                                                                                                                        |
+| Changes | **1.1:** version and date added to the header<br>**1.2:** ADR 0012 to 0015 added<br>**1.3:** ADR 0016 added<br>**1.4:** ADR 0016 title now includes Grafana<br>**1.5:** ADR 0017 added<br>**1.6:** ADR 0001 to 0016 accepted after approval at Checkpoints 1 and 2<br>**1.7:** ADR 0018 added |
 
 Each important choice has a short record: context, options, decision, why and consequences.
 
@@ -28,3 +28,4 @@ Each important choice has a short record: context, options, decision, why and co
 | [0015](0015-image-registry-ecr.md)         | Store container images in Amazon ECR                                                 | Accepted |
 | [0016](0016-hardened-data-store-images.md) | Harden the Postgres, Redis, Mailpit and Grafana images on top of the official images | Accepted |
 | [0017](0017-cpu-credits-unlimited.md)      | Run the PROD server with unlimited CPU credits                                       | Accepted |
+| [0018](0018-https-own-certificate.md)      | Serve the site over HTTPS with our own certificate                                   | Accepted |

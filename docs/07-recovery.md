@@ -1,14 +1,14 @@
 # Recovery Plan and Test Report
 
-| Item    | Value                                                                                                              |
-| ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Project | GariGhor                                                                                                           |
-| Version | 1.0                                                                                                                |
-| Date    | 22 December 2026                                                                                                   |
-| Author  | Adnan Sarkar (trainee-30243)                                                                                       |
-| Redmine | #662419, #659226, #664291, #664293, #663921, #659227                                                               |
-| Changes | 1.0: first version; recovery procedure and drill history moved here from section 11 of the technical specification |
-| Status  | For client review                                                                                                  |
+| Item    | Value                                                                                                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor                                                                                                                                                                |
+| Version | 1.1                                                                                                                                                                     |
+| Date    | 23 December 2026                                                                                                                                                        |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                            |
+| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919                                                                                                           |
+| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018) |
+| Status  | For client review                                                                                                                                                       |
 
 ## Contents
 
@@ -53,7 +53,7 @@ All times are Asia/Dhaka unless marked UTC.
 
 What the answer code means during a failure:
 
-- **No answer** (`000`): nothing listens on port 80; Traefik or the server is starting.
+- **No answer** (`000`): nothing listens on port 443; Traefik or the server is starting.
 - **503**: Traefik has the route, but no pod behind it is ready. k3s runs Traefik with `allowEmptyServices=true`, so routes stay while pods restart.
 - **404 on every path**: Traefik has no Ingress loaded, for example on a fresh server before Helm creates it (#663921).
 
@@ -132,10 +132,10 @@ You should see `Using backup folder: postgres/...` near the start and `Restore c
 ### Step 5. Check the site
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://<app_public_ip>/
+curl -k -s -o /dev/null -w "%{http_code}\n" https://<app_public_ip>/
 ```
 
-You should see `200`. The hourly backup starts again at the next full hour. If a new alert email subscription was created, confirm it from the email.
+You should see `200`. `-k` is needed because the certificate is our own. The hourly backup starts again at the next full hour. If a new alert email subscription was created, confirm it from the email.
 
 ### If something goes wrong
 

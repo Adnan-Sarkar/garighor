@@ -88,4 +88,26 @@ kubectl create secret generic notifier-worker --namespace "$NAMESPACE" \
 kubectl create secret generic grafana --namespace "$NAMESPACE" \
   --from-literal=GF_SECURITY_ADMIN_PASSWORD="$GRAFANA_ADMIN_PASSWORD"
 
-echo "Done: 8 Secrets are ready in namespace $NAMESPACE"
+echo "5. Making the HTTPS certificate if it is missing"
+
+# The private key stays in this cluster: it is never in Git, Parameter Store or Terraform.
+if kubectl get secret garighor-tls --namespace "$NAMESPACE" > /dev/null 2>&1; then
+  echo "   already there"
+else
+  NODE_IP=$(kubectl get nodes --output jsonpath='{.items[0].status.addresses[0].address}')
+  CERT_DIR=$(mktemp -d)
+
+  openssl req -x509 -newkey rsa:2048 -noenc -days 365 \
+    -subj "/CN=GariGhor" \
+    -addext "subjectAltName=DNS:garighor,IP:$NODE_IP" \
+    -keyout "$CERT_DIR/tls.key" \
+    -out "$CERT_DIR/tls.crt" 2> /dev/null
+
+  kubectl create secret tls garighor-tls --namespace "$NAMESPACE" \
+    --cert="$CERT_DIR/tls.crt" \
+    --key="$CERT_DIR/tls.key"
+
+  rm -r "$CERT_DIR"
+fi
+
+echo "Done: 9 Secrets are ready in namespace $NAMESPACE"
