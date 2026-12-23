@@ -1,14 +1,14 @@
 # Operations Runbook
 
-| Item    | Value                                                                        |
-| ------- | ---------------------------------------------------------------------------- |
-| Project | GariGhor                                                                     |
-| Version | 1.1                                                                          |
-| Date    | 23 December 2026                                                             |
-| Author  | Adnan Sarkar (trainee-30243)                                                 |
-| Redmine | #659231, #659235                                                             |
-| Changes | **1.0:** Daily report steps<br>**1.1:** Platform operations and alerts added |
-| Status  | For client review                                                            |
+| Item    | Value                                                                                                                         |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor                                                                                                                      |
+| Version | 1.2                                                                                                                           |
+| Date    | 23 December 2026                                                                                                              |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                  |
+| Redmine | #659231, #659235, #659236                                                                                                     |
+| Changes | **1.0:** Daily report steps<br>**1.1:** Platform operations and alerts added<br>**1.2:** Data check added to the PROD rebuild |
+| Status  | For client review                                                                                                             |
 
 This document explains how to operate GariGhor. All times are Dhaka time.
 
@@ -403,7 +403,7 @@ Result: `Rollback was a success`.
 
 ### 5.1 Rebuild PROD
 
-Use this only when the server is lost, or when a reboot ([2.6](#26-reboot-the-prod-server)) does not help. It takes about 10 minutes. Data saved after the last hourly backup is lost.
+Use this only when the server is lost, or when a reboot ([2.6](#26-reboot-the-prod-server)) does not help. It takes 10 to 15 minutes. Data saved after the last hourly backup is lost.
 
 1. Check that the last backup has four files:
 
@@ -422,11 +422,15 @@ Use this only when the server is lost, or when a reboot ([2.6](#26-reboot-the-pr
    terraform destroy
    ```
 
+   The last line shows `Destroy complete! Resources: 29 destroyed.`
+
 3. Create the new server. Type `yes` when Terraform asks:
 
    ```bash
    terraform apply
    ```
+
+   The output shows `Apply complete! Resources: 29 added` and the new IP address.
 
 4. Wait 2 minutes. In GitHub, open Actions, select Restore PROD and click Run workflow. Type `RESTORE-PROD` and leave the other fields empty.
 5. Wait about 6 minutes. The log ends with `Restore completed successfully`.
@@ -445,6 +449,33 @@ Use this only when the server is lost, or when a reboot ([2.6](#26-reboot-the-pr
    ```
 
 7. Open the email "AWS Notification - Subscription Confirmation" and click the confirm link. Without this, no alert emails arrive.
+8. Connect to the new server:
+
+   ```bash
+   ID=$(aws ec2 describe-instances \
+     --profile garighor \
+     --filters "Name=tag:Name,Values=trainee-30243-garighor-ec2-app-01" \
+               "Name=instance-state-name,Values=running,stopped" \
+     --query "Reservations[].Instances[].InstanceId" \
+     --output text | tr --delete '\r')
+
+   aws ssm start-session --profile garighor --target $ID
+   ```
+
+9. On the server, count the visits and the invoices:
+
+   ```bash
+   sudo --login
+   export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+
+   kubectl exec --namespace garighor postgres-0 -- \
+     psql --username postgres --dbname sessions_db --command "SELECT count(*) FROM visits;"
+
+   kubectl exec --namespace garighor postgres-0 -- \
+     psql --username postgres --dbname billing_db --command "SELECT count(*) FROM invoices;"
+   ```
+
+   If the old server still works, run the same commands there before step 2 and compare the numbers.
 
 Result: the site answers `200` with the data of the last backup.
 
@@ -1086,11 +1117,11 @@ cd ~/projects/garighor/infra/vagrant
 vagrant up
 ```
 
-### 10.9 Deploy to DEV does not finish
+### 10.9 Deploy to DEV fails or does not finish
 
-A pod in DEV is stuck. It stays at `0/1` or `Terminating`.
+The DEV VM is too slow. The run shows `TLS handshake timeout`, or a pod stays at `0/1` or `Terminating`.
 
-1. Cancel the run in GitHub Actions.
+1. If the run is still going, cancel it in GitHub Actions.
 2. Restart the VM:
 
    ```bash

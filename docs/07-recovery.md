@@ -1,14 +1,14 @@
 # Recovery Plan and Test Report
 
-| Item    | Value                                                                                                                                                                                                                                     |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project | GariGhor                                                                                                                                                                                                                                  |
-| Version | 1.2                                                                                                                                                                                                                                       |
-| Date    | 23 December 2026                                                                                                                                                                                                                          |
-| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                                                                                              |
-| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919, #659235                                                                                                                                                                    |
-| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018)<br>**1.2:** Alert email confirmation and daily report tests added |
-| Status  | For client review                                                                                                                                                                                                                         |
+| Item    | Value                                                                                                                                                                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor                                                                                                                                                                                                                                                                           |
+| Version | 1.3                                                                                                                                                                                                                                                                                |
+| Date    | 23 December 2026                                                                                                                                                                                                                                                                   |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                                                                                                                                       |
+| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919, #659235, #659236                                                                                                                                                                                                    |
+| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018)<br>**1.2:** Alert email confirmation and daily report tests added<br>**1.3:** Rebuild of 23 December added |
+| Status  | For client review                                                                                                                                                                                                                                                                  |
 
 ## Contents
 
@@ -73,24 +73,25 @@ Each test ran on PROD (`i-07be8e3d136b93227`) with a 1-second check of the web p
 
 ## 5. Restore drills
 
-| Date                 | Ticket  | Backup used                                   | Result                                                                                                                                     | Recovery time               | Data                             |
-| -------------------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------- |
-| 14 December, drill 1 | #662419 | Final backup of 14 December                   | Databases restored in 19 s, but the apps failed to start together at 0 CPU credits; started by hand one by one                             | 1 h 4 min 48 s              | 53 of 53 rows                    |
-| 14 December, drill 2 | #662419 | `postgres/2026-12-14/1057`                    | Workflow fixed to start the apps one by one; the first new server did not register with Systems Manager, so the platform was rebuilt again | 1 h 12 min 5 s              | 55 of 55 rows                    |
-| 21 December          | #659226 | Named by hand                                 | Restore PROD with the default image tag                                                                                                    | 4 min 43 s                  | 742 of 742 rows; RPO about 8 min |
-| 22 December, drill 1 | #664293 | `postgres/2026-12-22/0500` (picked by itself) | Two problems found and fixed (below); restore then succeeded in 5 min 52 s                                                                 | Not measured as a clean run | 742 of 742 rows                  |
-| 22 December, drill 2 | #664293 | `postgres/2026-12-22/0600` (picked by itself) | Clean run with every input empty                                                                                                           | 7 min 57 s                  | 742 of 742 rows; RPO 7 min 45 s  |
+| Date                 | Ticket  | Backup used                                   | Result                                                                                                                                     | Recovery time                                               | Data                                                    |
+| -------------------- | ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------------------- |
+| 14 December, drill 1 | #662419 | Final backup of 14 December                   | Databases restored in 19 s, but the apps failed to start together at 0 CPU credits; started by hand one by one                             | 1 h 4 min 48 s                                              | 53 of 53 rows                                           |
+| 14 December, drill 2 | #662419 | `postgres/2026-12-14/1057`                    | Workflow fixed to start the apps one by one; the first new server did not register with Systems Manager, so the platform was rebuilt again | 1 h 12 min 5 s                                              | 55 of 55 rows                                           |
+| 21 December          | #659226 | Named by hand                                 | Restore PROD with the default image tag                                                                                                    | 4 min 43 s                                                  | 742 of 742 rows; RPO about 8 min                        |
+| 22 December, drill 1 | #664293 | `postgres/2026-12-22/0500` (picked by itself) | Two problems found and fixed (below); restore then succeeded in 5 min 52 s                                                                 | Not measured as a clean run                                 | 742 of 742 rows                                         |
+| 22 December, drill 2 | #664293 | `postgres/2026-12-22/0600` (picked by itself) | Clean run with every input empty                                                                                                           | 7 min 57 s                                                  | 742 of 742 rows; RPO 7 min 45 s                         |
+| 23 December          | #659236 | `postgres/2026-12-23/1200` (picked by itself) | Rebuilt only with the steps of the runbook; 29 resources destroyed and created, restore run 6 min 14 s                                     | About 12 min from the start of the destroy, 6:08 to 6:20 PM | 380 of 380 visits, 367 of 367 invoices; RPO about 8 min |
 
 Problems found in the 22 December drill 1, both fixed before drill 2:
 
 - Restore PROD was denied when listing the backup folders, because the storage change that allows it had not been applied yet. Lesson: apply a Terraform change before relying on it (PR #65 applied).
 - The rebuild re-created the one-time holiday stop for 16 December. A one-time schedule with a past date runs at once, so it stopped the new server 53 s after launch. The platform now creates holiday stops only for dates still ahead (PR #66).
 
-The 14 December drills ran in standard CPU credit mode. Since 18 December the server runs in unlimited mode (ADR 0017), and the 21 and 22 December drills had no startup problems.
+The 14 December drills ran in standard CPU credit mode. Since 18 December the server runs in unlimited mode (ADR 0017), and the drills since then had no startup problems.
 
 ## 6. Full recovery procedure
 
-**When to use it:** the PROD server is gone, or it is broken and a reboot does not help. A normal release still goes through Promote to PROD; Restore PROD is only for a new, empty server. It takes about 10 minutes.
+**When to use it:** the PROD server is gone, or it is broken and a reboot does not help. A normal release still goes through Promote to PROD; Restore PROD is only for a new, empty server. It takes 10 to 15 minutes.
 
 **Where:** steps 1 to 3 and 5 run in Git Bash on the laptop with the AWS profile `garighor`; step 4 runs in GitHub.
 
