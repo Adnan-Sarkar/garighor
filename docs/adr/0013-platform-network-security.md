@@ -1,12 +1,12 @@
 # ADR 0013: Network and security choices for the PROD platform
 
-| Item    | Value                                                                                    |
-| ------- | ---------------------------------------------------------------------------------------- |
-| Status  | Accepted, approved at Checkpoint 2                                                       |
-| Version | 1.1                                                                                      |
-| Date    | 22 December 2026                                                                         |
-| Redmine | #659141, #664294                                                                         |
-| Changes | **1.0:** first version<br>**1.1:** status set to Accepted after approval at Checkpoint 2 |
+| Item    | Value                                                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 2                                                                                                        |
+| Version | 1.2                                                                                                                                       |
+| Date    | 23 December 2026                                                                                                                          |
+| Redmine | #659141, #664294, #659235                                                                                                                 |
+| Changes | **1.0:** first version<br>**1.1:** status set to Accepted after approval at Checkpoint 2<br>**1.2:** Server role and consequences updated |
 
 ## Context
 
@@ -26,16 +26,16 @@ The PROD platform (`infra/terraform/platform/`, ADR 0012) must follow the AWS gu
 
 ## Decision
 
-| Area           | Decision                                                                                                                                                                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network        | VPC `trainee-30243-garighor-vpc-main` 10.15.0.0/16, registered on the allocation sheet; one public subnet `-subnet-public-a` 10.15.1.0/24 in ap-south-1a, where t3a.medium is offered; internet gateway; no NAT gateway                                                         |
-| Server address | Public IP given at each start (`map_public_ip_on_launch`)                                                                                                                                                                                                                       |
-| Default group  | The VPC's default security group has no rules, so nothing can use it by accident                                                                                                                                                                                                |
-| Security group | `-sg-app` allows inbound 80 and 443 and outbound 80 and 443 only; no 22, no 6443; rules are written inside the group                                                                                                                                                            |
-| Flow logs      | Not enabled                                                                                                                                                                                                                                                                     |
-| Server role    | `-role-app` with the boundary: ECR pull for `-ecr-*`, read and write (no delete) on `-s3-backup`, parameters under `/trainee-30243/garighor/`, the SSM agent, logs under `/trainee-30243/garighor/`; `*` only where AWS has no resource-level permission (ECR login, SSM agent) |
-| Alert topic    | `-sns-alerts`, not encrypted at rest, with an email subscription                                                                                                                                                                                                                |
-| Alert email    | Kept in the git-ignored `terraform.tfvars`; `terraform.tfvars.example` is committed; Terraform asks for the address if it is missing, and a validation rule rejects an invalid or example address                                                                               |
+| Area           | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network        | VPC `trainee-30243-garighor-vpc-main` 10.15.0.0/16, registered on the allocation sheet; one public subnet `-subnet-public-a` 10.15.1.0/24 in ap-south-1a, where t3a.medium is offered; internet gateway; no NAT gateway                                                                                                                                                                                                                         |
+| Server address | Public IP given at each start (`map_public_ip_on_launch`)                                                                                                                                                                                                                                                                                                                                                                                       |
+| Default group  | The VPC's default security group has no rules, so nothing can use it by accident                                                                                                                                                                                                                                                                                                                                                                |
+| Security group | `-sg-app` allows inbound 80 and 443 and outbound 80 and 443 only; no 22, no 6443; rules are written inside the group                                                                                                                                                                                                                                                                                                                            |
+| Flow logs      | Not enabled                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Server role    | `-role-app` with the boundary: ECR pull for `-ecr-*`, read and write (no delete) on `-s3-backup`, `ssm:GetParameter` on the eleven PROD parameters only (ADR 0005), list, read and add files (no delete) in `-s3-data-raw` for the daily export (ADR 0007), `sns:Publish` on the alerts topic only (ADR 0006), the SSM agent, logs under `/trainee-30243/garighor/`; `*` only where AWS has no resource-level permission (ECR login, SSM agent) |
+| Alert topic    | `-sns-alerts`, not encrypted at rest, with an email subscription                                                                                                                                                                                                                                                                                                                                                                                |
+| Alert email    | Kept in the git-ignored `terraform.tfvars`; `terraform.tfvars.example` is committed; Terraform asks for the address if it is missing, and a validation rule rejects an invalid or example address                                                                                                                                                                                                                                               |
 
 ## Why
 
@@ -60,6 +60,6 @@ The PROD platform (`infra/terraform/platform/`, ADR 0012) must follow the AWS gu
 | AWS-0178 | `-vpc-main`        | One server, two open ports; web traffic is logged by Traefik |
 
 - The public address changes at each start, so the current address must be read from AWS after the morning start.
-- ADR 0007 and spec §7 say role-app can assume the export role, but the boundary has no `sts:AssumeRole`. This permission is not granted; the export job's access must be solved when the export job is built, and ADR 0007 and spec §7 corrected then.
-- Alertmanager will need `sns:Publish` on `-sns-alerts` (allowed by the boundary); it is added to role-app with the monitoring work.
-- After a fresh clone, `terraform.tfvars.example` is copied to `terraform.tfvars` and the alert address is filled in once.
+- The boundary has no `sts:AssumeRole`, so role-app cannot use a separate export role. The daily export therefore uses role-app itself, with access to the raw data bucket only for listing, reading and adding files (ADR 0007).
+- Alertmanager on PROD sends its alerts with role-app, which may publish only to `-sns-alerts` (ADR 0006).
+- After a fresh clone, `terraform.tfvars.example` is copied to `terraform.tfvars` and the alert address is filled in once. Every rebuild makes a new email subscription, which must be confirmed from the email.
