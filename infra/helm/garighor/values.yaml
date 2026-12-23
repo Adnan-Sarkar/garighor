@@ -186,7 +186,7 @@ logs:
   # One log group per part, made by Terraform in infra/terraform/storage/logs.tf
   groupPrefix: /trainee-30243/garighor
   # AWS for Fluent Bit 3.5.12 (Fluent Bit 5.1.5), pinned by digest
-  image: public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.12@sha256:6771a6d70440558d5f910e67a59e54c6a43a48e525b8bd4296bb334b1b8f6be2
+  image: public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.13@sha256:c88c37c025bbb1a4aaffe31f79a3c5480ce6eb751907e5edb6907263a3912739
   resources:
     requests: { cpu: 10m, memory: 32Mi }
     limits: { cpu: 200m, memory: 128Mi }
@@ -200,8 +200,8 @@ backup:
   bucket: trainee-30243-garighor-s3-backup
   region: ap-south-1
   databases: [users_db, spaces_db, sessions_db, billing_db]
-  # Official AWS CLI 2.43.7 image, pinned by digest and scanned with Trivy
-  awsCliImage: public.ecr.aws/aws-cli/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
+  # Official AWS CLI 2.44.7 image, pinned by digest and scanned with Trivy
+  awsCliImage: public.ecr.aws/aws-cli/aws-cli:2.44.7@sha256:fb403a66a6ff9d8b166a20c18e6904b04aa25fcf8f27ce748752dcffece394f7
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 500m, memory: 256Mi }
