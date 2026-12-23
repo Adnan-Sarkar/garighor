@@ -1,26 +1,27 @@
 # Recovery Plan and Test Report
 
-| Item    | Value                                                                                                                                                                   |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project | GariGhor                                                                                                                                                                |
-| Version | 1.1                                                                                                                                                                     |
-| Date    | 23 December 2026                                                                                                                                                        |
-| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                            |
-| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919                                                                                                           |
-| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018) |
-| Status  | For client review                                                                                                                                                       |
+| Item    | Value                                                                                                                                                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor                                                                                                                                                                                                                                  |
+| Version | 1.2                                                                                                                                                                                                                                       |
+| Date    | 23 December 2026                                                                                                                                                                                                                          |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                                                                                              |
+| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919, #659235                                                                                                                                                                    |
+| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018)<br>**1.2:** Alert email confirmation and daily report tests added |
+| Status  | For client review                                                                                                                                                                                                                         |
 
 ## Contents
 
-| Section                                                                      | What it covers                                            |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| [1. Purpose](#1-purpose)                                                     | What this document is for                                 |
-| [2. Targets and results](#2-targets-and-results)                             | Recovery time and data loss, target and measured          |
-| [3. Failures and what happens](#3-failures-and-what-happens)                 | Each kind of failure, how it recovers, time and data loss |
-| [4. Failure tests on 22 December 2026](#4-failure-tests-on-22-december-2026) | Parts broken on purpose on PROD and what happened         |
-| [5. Restore drills](#5-restore-drills)                                       | Every full rebuild and restore so far                     |
-| [6. Full recovery procedure](#6-full-recovery-procedure)                     | How to rebuild PROD and restore the data                  |
-| [7. Limits](#7-limits)                                                       | What recovery does not cover                              |
+| Section                                                                                | What it covers                                            |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| [1. Purpose](#1-purpose)                                                               | What this document is for                                 |
+| [2. Targets and results](#2-targets-and-results)                                       | Recovery time and data loss, target and measured          |
+| [3. Failures and what happens](#3-failures-and-what-happens)                           | Each kind of failure, how it recovers, time and data loss |
+| [4. Failure tests on 22 December 2026](#4-failure-tests-on-22-december-2026)           | Parts broken on purpose on PROD and what happened         |
+| [5. Restore drills](#5-restore-drills)                                                 | Every full rebuild and restore so far                     |
+| [6. Full recovery procedure](#6-full-recovery-procedure)                               | How to rebuild PROD and restore the data                  |
+| [7. Limits](#7-limits)                                                                 | What recovery does not cover                              |
+| [8. Daily report tests on 22 December 2026](#8-daily-report-tests-on-22-december-2026) | Re-run, failed check and rebuild from raw                 |
 
 ## 1. Purpose
 
@@ -96,7 +97,10 @@ The 14 December drills ran in standard CPU credit mode. Since 18 December the se
 ### Step 1. Check the last backup
 
 ```bash
-aws s3 ls s3://trainee-30243-garighor-s3-backup/postgres/ --recursive | tail -4
+aws s3 ls s3://trainee-30243-garighor-s3-backup/postgres/ \
+  --recursive \
+  --profile garighor \
+  | tail --lines 4
 ```
 
 You should see four files in the newest folder (UTC time), for example `postgres/2026-12-22/0600/users_db.dump`, `spaces_db.dump`, `sessions_db.dump` and `billing_db.dump`. Data written after this backup is lost.
@@ -104,7 +108,9 @@ You should see four files in the newest folder (UTC time), for example `postgres
 ### Step 2. Rebuild the server
 
 ```bash
-cd ~/projects/garighor/infra/terraform/platform && terraform destroy
+export AWS_PROFILE=garighor
+cd ~/projects/garighor/infra/terraform/platform
+terraform destroy
 ```
 
 Type `yes`. You should see `Destroy complete! Resources: 29 destroyed.`
@@ -118,10 +124,14 @@ Type `yes`. You should see `Apply complete! Resources: 29 added` and the new `ap
 ### Step 3. Check the new server
 
 ```bash
-aws ec2 describe-instances --instance-ids <app_instance_id> --query "Reservations[0].Instances[0].[State.Name,PublicIpAddress]" --output text
+aws ec2 describe-instances \
+  --profile garighor \
+  --filters "Name=tag:Name,Values=trainee-30243-garighor-ec2-app-01" \
+  --query "Reservations[].Instances[].[InstanceId, PublicIpAddress, State.Name]" \
+  --output table
 ```
 
-You should see `running` and the new IP address. Wait about 2 minutes for k3s to start.
+You should see the new server as `running` with its IP address. The old server is shown as `terminated`. Wait about 2 minutes for k3s to start.
 
 ### Step 4. Run Restore PROD
 
@@ -132,10 +142,20 @@ You should see `Using backup folder: postgres/...` near the start and `Restore c
 ### Step 5. Check the site
 
 ```bash
-curl -k -s -o /dev/null -w "%{http_code}\n" https://<app_public_ip>/
+IP=$(aws ec2 describe-instances \
+  --profile garighor \
+  --filters "Name=tag:Name,Values=trainee-30243-garighor-ec2-app-01" \
+            "Name=instance-state-name,Values=running,stopped" \
+  --query "Reservations[].Instances[].PublicIpAddress" \
+  --output text | tr --delete '\r')
+
+echo $IP
+curl --insecure --head https://$IP/
 ```
 
-You should see `200`. `-k` is needed because the certificate is our own. The hourly backup starts again at the next full hour. If a new alert email subscription was created, confirm it from the email.
+The first line should show `200`. `--insecure` is needed because the certificate is our own. The hourly backup starts again at the next full hour.
+
+Then open the email "AWS Notification - Subscription Confirmation" and confirm it. The rebuild makes a new alert subscription, and no alert email arrives until it is confirmed.
 
 ### If something goes wrong
 
@@ -154,3 +174,16 @@ You should see `200`. `-k` is needed because the certificate is our own. The hou
 - Old Mailpit messages are not restored.
 - Each database is restored in one transaction, but the four databases are restored one after another.
 - The Systems Manager registration failure of 14 December was not explained; it did not happen in the 21 and 22 December rebuilds.
+
+## 8. Daily report tests on 22 December 2026
+
+| Test             | What was done                                                                              | Result                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Numbers before   | Snapshot of gold and silver at 4:49 PM                                                     | 17 Dec 17/4/4 (entries/exits/invoices), 18 Dec 0/0/0, 21 Dec 332/332/332, peak 13 each day; silver 349 visits, 336 invoices; `gold_hourly` 72 rows |
+| Re-run           | 21 December run again at 4:58 PM                                                           | Success; bronze loaded 332 and 332 rows again; silver still 349 and 336; all numbers the same                                                      |
+| Failed check     | 20 December (a Sunday, no export) run at 5:07 PM                                           | bronze failed at `bronze_files_present` (2 files missing), silver and gold skipped, one attempt only (bronze 24 s), one failure email              |
+| Rebuild from raw | Six tables dropped at 5:15 PM; 17, 18 and 21 December run in order from 5:16 PM to 5:26 PM | All three runs succeeded; the same numbers as before, 72 hourly rows                                                                               |
+
+Before this change, serverless auto-optimization retried a failed step once more: in the failed run of 18 December the failed step ran twice. `disable_auto_optimization: true` on each step stopped that (#659231).
+
+The steps to do this again are in section 9 of the [Operations Runbook](06-runbook.md#9-daily-report).
