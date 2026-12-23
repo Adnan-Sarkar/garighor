@@ -1,4 +1,4 @@
-FROM postgres:18.7-alpine3.25@sha256:28d7b78a525431923d3d0131e6c35b0daea76c6f05d764fecfadc72f6203e607
+FROM postgres:18.7-alpine3.25@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
 
 RUN apk upgrade --no-cache \
     && rm -f /usr/local/bin/gosu

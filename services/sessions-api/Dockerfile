@@ -2,13 +2,13 @@
 # Stage 1 installs the Python packages, stage 2 runs the service as a non-root user.
 
 # ---- Stage 1: install packages ----
-FROM python:3.12.16-alpine3.25 AS deps
+FROM python:3.12.16-alpine3.25@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS deps
 RUN python -m venv /opt/venv
 COPY requirements.txt .
 RUN /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # ---- Stage 2: run the service ----
-FROM python:3.12.16-alpine3.25
+FROM python:3.12.16-alpine3.25@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
 
 # Install Alpine security fixes
 RUN apk upgrade --no-cache

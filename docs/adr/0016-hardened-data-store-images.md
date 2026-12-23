@@ -1,12 +1,12 @@
 # ADR 0016: Harden the Postgres, Redis, Mailpit and Grafana images on top of the official images
 
-| Item    | Value                                                                                                                                |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Status  | Accepted, approved at Checkpoint 2                                                                                                   |
-| Version | 1.2                                                                                                                                  |
-| Date    | 22 December 2026                                                                                                                     |
-| Redmine | #661554, #659214, #664294                                                                                                            |
-| Changes | **1.0:** first version<br>**1.1:** Grafana image added (WBS 3.2.1)<br>**1.2:** status set to Accepted after approval at Checkpoint 2 |
+| Item    | Value                                                                                                                                                                                                                                  |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 2                                                                                                                                                                                                     |
+| Version | 1.3                                                                                                                                                                                                                                    |
+| Date    | 23 December 2026                                                                                                                                                                                                                       |
+| Redmine | #661554, #659214, #664294, #659229                                                                                                                                                                                                     |
+| Changes | **1.0:** first version<br>**1.1:** Grafana image added (WBS 3.2.1)<br>**1.2:** status set to Accepted after approval at Checkpoint 2<br>**1.3:** base images updated after the scan before the final freeze; Grafana findings accepted |
 
 ## Context
 
@@ -21,7 +21,9 @@ ADR 0011 fails a run on any fixable HIGH or CRITICAL vulnerability, and spec §1
 
 On 15 December 2026 (#659214) the same scan found 9 in `grafana/grafana:13.4.0`, the newest release: 7 in Alpine packages (busybox, openssl) and 2 in the bundled Tempo data source plugin, which GariGhor does not use. The Prometheus image is clean. Alertmanager is not part of this decision (see ADR 0006).
 
-Redis 8.10.5 and Mailpit v1.34.1 are the newest releases, and Postgres 18.7 is the newest release of Postgres 18. The official Mailpit image runs as root, and in Compose Redis also ran as root, because its command starts with `sh` and the image's start script only switches users for `redis-server`.
+Redis 8.10.5 and Mailpit v1.34.1 were the newest releases on 9 December 2026, and Postgres 18.7 was the newest release of Postgres 18. The official Mailpit image runs as root, and in Compose Redis also ran as root, because its command starts with `sh` and the image's start script only switches users for `redis-server`.
+
+On 23 December 2026 (#659229) all running images were scanned again, and CVEs published after the build were found in every one. Postgres 18.7 and Redis 8.10.5 moved to the newest digest of the same version, and Mailpit moved to v1.35.1, because v1.34.1 also had findings in the program itself. The rebuilt images are clean. Grafana stays as it is: 13.4.1, the newest release, has the same Go findings, so a new build would not pass the scan either (ADR 0011).
 
 ## Options
 

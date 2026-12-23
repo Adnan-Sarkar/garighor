@@ -2,7 +2,7 @@
 # Stage 1 builds the React app, stage 2 serves the built files with nginx as a non-root user.
 
 # ---- Stage 1: build the app ----
-FROM node:24.23.0-alpine3.25 AS build
+FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -10,7 +10,7 @@ COPY . .
 RUN npm run build
 
 # ---- Stage 2: serve the app ----
-FROM nginx:1.30.7-alpine3.24-slim
+FROM nginx:1.30.9-alpine3.24-slim@sha256:2192246648c6f5e77d39051cc572201eca0eb006a4bad0347eeab4768415b682
 
 # Install Alpine security fixes
 RUN apk upgrade --no-cache

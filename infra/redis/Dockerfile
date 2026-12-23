@@ -1,4 +1,4 @@
-FROM redis:8.10.5-alpine3.23@sha256:09879bce7c5183b5d6bc660e91454a1ac741783a3c71753f1dfd6e21253a756f
+FROM redis:8.10.5-alpine3.23@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd
 
 RUN apk upgrade --no-cache
 
