@@ -119,6 +119,10 @@ mailpit:
 # Web traffic: Traefik, which comes with k3s, sends each path to its service
 ingress:
   className: traefik
+  # Secret with our own HTTPS certificate, made by scripts/create-secrets.sh
+  tlsSecret: garighor-tls
+  # Port in the HTTPS address. Empty means the normal port 443; values-dev.yaml sets its own.
+  httpsPort: ""
   routes:
     - path: /api/v1/auth
       app: users-api

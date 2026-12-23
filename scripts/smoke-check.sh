@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Smoke check of PROD after a deploy, run on the server by server-deploy.sh.
-# Every request goes through Traefik, the same ingress the gate uses, and only reads data.
+# Every request goes through Traefik over HTTPS, the same ingress the gate uses, and only reads data.
+# --insecure: the certificate is our own, so curl cannot check who signed it. The requests stay
+# inside the server.
 # Usage: bash smoke-check.sh
 
 set -euo pipefail
@@ -15,11 +17,11 @@ export KUBECONFIG="/etc/rancher/k3s/k3s.yaml"
 # Print the HTTP status of a GET request through the ingress (with the token once signed in).
 get_status() {
   if [ -n "$TOKEN" ]; then
-    curl --silent --output /dev/null --write-out "%{http_code}" --max-time 10 \
-      --header "Authorization: Bearer $TOKEN" "http://$INGRESS_IP$1" || true
+    curl --silent --insecure --output /dev/null --write-out "%{http_code}" --max-time 10 \
+      --header "Authorization: Bearer $TOKEN" "https://$INGRESS_IP$1" || true
   else
-    curl --silent --output /dev/null --write-out "%{http_code}" --max-time 10 \
-      "http://$INGRESS_IP$1" || true
+    curl --silent --insecure --output /dev/null --write-out "%{http_code}" --max-time 10 \
+      "https://$INGRESS_IP$1" || true
   fi
 }
 
@@ -59,8 +61,8 @@ OWNER_PASSWORD=$(kubectl get secret users-api --namespace "$NAMESPACE" \
 
 # printf is a shell builtin, so the password never shows in the process list
 LOGIN_REPLY=$(printf '{"username":"%s","password":"%s"}' "$OWNER_USERNAME" "$OWNER_PASSWORD" \
-  | curl --silent --max-time 10 --header "Content-Type: application/json" \
-    --data @- "http://$INGRESS_IP/api/v1/auth/login" || true)
+  | curl --silent --insecure --max-time 10 --header "Content-Type: application/json" \
+    --data @- "https://$INGRESS_IP/api/v1/auth/login" || true)
 unset OWNER_PASSWORD
 
 TOKEN=$(echo "$LOGIN_REPLY" | sed -n 's/.*"token" *: *"\([^"]*\)".*/\1/p')

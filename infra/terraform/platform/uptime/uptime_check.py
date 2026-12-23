@@ -5,6 +5,7 @@ topic, so the owner hears about a problem even when the server and Grafana are d
 """
 
 import http.client
+import ssl
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -24,6 +25,12 @@ TIMEOUT_SECONDS = 10
 # What a healthy site answers: the web app page, and the visits API asking for a sign-in
 CHECKS = [("/", 200), ("/api/v1/sessions", 401)]
 
+# The site has its own certificate, not one from a public authority, so the check encrypts
+# the connection but does not verify who signed the certificate.
+TLS = ssl.create_default_context()
+TLS.check_hostname = False
+TLS.verify_mode = ssl.CERT_NONE
+
 ec2 = boto3.client("ec2")
 cloudwatch = boto3.client("cloudwatch")
 
@@ -31,7 +38,8 @@ cloudwatch = boto3.client("cloudwatch")
 def status_of(address, path):
     """HTTP status of one page (0 when there is no answer) and the time it took in ms."""
     started = time.monotonic()
-    connection = http.client.HTTPConnection(address, 80, timeout=TIMEOUT_SECONDS)
+    # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
+    connection = http.client.HTTPSConnection(address, 443, timeout=TIMEOUT_SECONDS, context=TLS)
     try:
         connection.request("GET", path)
         status = connection.getresponse().status
