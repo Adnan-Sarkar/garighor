@@ -17,11 +17,11 @@ groups:
       # so absent() is used for each app part.
       - alert: PartDown
         expr: |
-          absent(up{job="apps", app="users-api"} == 1)
-          or absent(up{job="apps", app="spaces-api"} == 1)
-          or absent(up{job="apps", app="sessions-api"} == 1)
-          or absent(up{job="apps", app="billing-api"} == 1)
-          or absent(up{job="apps", app="notifier-worker"} == 1)
+          label_replace(absent(up{job="apps", app="users-api"} == 1), "app", "users-api", "", "")
+          or label_replace(absent(up{job="apps", app="spaces-api"} == 1), "app", "spaces-api", "", "")
+          or label_replace(absent(up{job="apps", app="sessions-api"} == 1), "app", "sessions-api", "", "")
+          or label_replace(absent(up{job="apps", app="billing-api"} == 1), "app", "billing-api", "", "")
+          or label_replace(absent(up{job="apps", app="notifier-worker"} == 1), "app", "notifier-worker", "", "")
         for: 3m
         labels:
           severity: critical

@@ -189,7 +189,7 @@ logs:
   region: ap-south-1
   # One log group per part, made by Terraform in infra/terraform/storage/logs.tf
   groupPrefix: /trainee-30243/garighor
-  # AWS for Fluent Bit 3.5.12 (Fluent Bit 5.1.5), pinned by digest
+  # AWS for Fluent Bit 3.5.13 (Fluent Bit 5.1.5), pinned by digest
   image: public.ecr.aws/aws-observability/aws-for-fluent-bit:3.5.13@sha256:c88c37c025bbb1a4aaffe31f79a3c5480ce6eb751907e5edb6907263a3912739
   resources:
     requests: { cpu: 10m, memory: 32Mi }
