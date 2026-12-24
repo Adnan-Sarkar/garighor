@@ -1,14 +1,14 @@
 # Business Requirements Document (BRD)
 
-| Item    | Value                                                                                                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Project | GariGhor, parking management for a single site                                                                            |
-| Version | 1.2                                                                                                                       |
-| Date    | 23 December 2026                                                                                                          |
-| Author  | Adnan Sarkar (trainee-30243)                                                                                              |
-| Redmine | #659096, #660635, #659235                                                                                                 |
-| Changes | **1.1:** schedule constraints updated for the final freeze on 24 Dec<br>**1.2:** Approved targets and measured cost added |
-| Status  | For client review                                                                                                         |
+| Item    | Value                                                                                                                                                       |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor, parking management for a single site                                                                                                              |
+| Version | 1.3                                                                                                                                                         |
+| Date    | 24 December 2026                                                                                                                                            |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                |
+| Redmine | #659096, #660635, #659235, #659243                                                                                                                          |
+| Changes | **1.1:** schedule constraints updated for the final freeze on 24 Dec<br>**1.2:** Approved targets and measured cost added<br>**1.3:** Measured cost updated |
+| Status  | For client review                                                                                                                                           |
 
 ## Contents
 
@@ -195,13 +195,13 @@ Non-functional requirements (NFR) describe how well the platform must run, rathe
 
 Targets approved at Checkpoint 1:
 
-| Target               | Value                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Service level (SLO)  | 99.5% of check-ins and check-outs succeed in under 1 second, during working hours                                     |
-| Recovery point (RPO) | At most 1 hour of data lost                                                                                           |
-| Recovery time (RTO)  | Service back in under 30 minutes                                                                                      |
-| Working hours        | Monday to Friday, 09:00 to 19:00 Asia/Dhaka                                                                           |
-| Monthly cost         | About 12 to 15 USD (estimate); measured: 3.58 USD in December, read on 23 December ([Cost Report](08-cost-report.md)) |
+| Target               | Value                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Service level (SLO)  | 99.5% of check-ins and check-outs succeed in under 1 second, during working hours                                                |
+| Recovery point (RPO) | At most 1 hour of data lost                                                                                                      |
+| Recovery time (RTO)  | Service back in under 30 minutes                                                                                                 |
+| Working hours        | Monday to Friday, 09:00 to 19:00 Asia/Dhaka                                                                                      |
+| Monthly cost         | About 12 to 15 USD (estimate); measured: 3.78 USD in December, read on 24 December at 8:54 AM ([Cost Report](08-cost-report.md)) |
 
 ## 10. Assumptions and constraints
 

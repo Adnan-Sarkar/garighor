@@ -1,12 +1,12 @@
 # ADR 0013: Network and security choices for the PROD platform
 
-| Item    | Value                                                                                                                                     |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Status  | Accepted, approved at Checkpoint 2                                                                                                        |
-| Version | 1.2                                                                                                                                       |
-| Date    | 23 December 2026                                                                                                                          |
-| Redmine | #659141, #664294, #659235                                                                                                                 |
-| Changes | **1.0:** first version<br>**1.1:** status set to Accepted after approval at Checkpoint 2<br>**1.2:** Server role and consequences updated |
+| Item    | Value                                                                                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status  | Accepted, approved at Checkpoint 2                                                                                                                                                          |
+| Version | 1.3                                                                                                                                                                                         |
+| Date    | 24 December 2026                                                                                                                                                                            |
+| Redmine | #659141, #664294, #659235, #659243                                                                                                                                                          |
+| Changes | **1.0:** first version<br>**1.1:** status set to Accepted after approval at Checkpoint 2<br>**1.2:** Server role and consequences updated<br>**1.3:** Reason for no VPC Flow Logs corrected |
 
 ## Context
 
@@ -48,16 +48,16 @@ The PROD platform (`infra/terraform/platform/`, ADR 0012) must follow the AWS gu
 
 - Trivy exceptions, each with its reason in a comment above the resource (ADR 0011):
 
-| Check    | Where              | Reason                                                       |
-| -------- | ------------------ | ------------------------------------------------------------ |
-| AWS-0089 | All S3 buckets     | No access-logging bucket; low risk for private buckets       |
-| AWS-0132 | All S3 buckets     | AWS-managed key, no customer-managed key (ADR 0005)          |
-| AWS-0033 | ECR repositories   | AWS-managed key, no customer-managed key (ADR 0005)          |
-| AWS-0164 | Public subnet      | Public IP needed without NAT or Elastic IP                   |
-| AWS-0107 | `-sg-app` inbound  | Public web app on 80 and 443                                 |
-| AWS-0104 | `-sg-app` outbound | ECR, SSM, S3, CloudWatch and packages over the internet      |
-| AWS-0095 | `-sns-alerts`      | CloudWatch alarms cannot publish to an AWS-managed-key topic |
-| AWS-0178 | `-vpc-main`        | One server, two open ports; web traffic is logged by Traefik |
+| Check    | Where              | Reason                                                        |
+| -------- | ------------------ | ------------------------------------------------------------- |
+| AWS-0089 | All S3 buckets     | No access-logging bucket; low risk for private buckets        |
+| AWS-0132 | All S3 buckets     | AWS-managed key, no customer-managed key (ADR 0005)           |
+| AWS-0033 | ECR repositories   | AWS-managed key, no customer-managed key (ADR 0005)           |
+| AWS-0164 | Public subnet      | Public IP needed without NAT or Elastic IP                    |
+| AWS-0107 | `-sg-app` inbound  | Public web app on 80 and 443                                  |
+| AWS-0104 | `-sg-app` outbound | ECR, SSM, S3, CloudWatch and packages over the internet       |
+| AWS-0095 | `-sns-alerts`      | CloudWatch alarms cannot publish to an AWS-managed-key topic  |
+| AWS-0178 | `-vpc-main`        | One server, two open ports; application logs go to CloudWatch |
 
 - The public address changes at each start, so the current address must be read from AWS after the morning start.
 - The boundary has no `sts:AssumeRole`, so role-app cannot use a separate export role. The daily export therefore uses role-app itself, with access to the raw data bucket only for listing, reading and adding files (ADR 0007).

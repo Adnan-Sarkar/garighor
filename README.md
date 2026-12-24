@@ -31,7 +31,7 @@ These numbers were measured on PROD in December 2026.
 | Rebuild after losing the server | Under 30 minutes        | 8 min on 22 December, 12 min on 23 December |
 | Data lost in a rebuild          | At most 1 hour          | 7 min 45 s on 22 December                   |
 | Rollback of a bad release       | Automatic               | 1 min 10 s                                  |
-| AWS cost                        | 12 to 15 USD (estimate) | 3.58 USD from 1 to 22 December              |
+| AWS cost                        | 12 to 15 USD (estimate) | 3.78 USD, read on 24 December at 8:54 AM    |
 
 The tests behind these numbers are in the [Recovery Plan and Test Report](docs/07-recovery.md), the [Operations Runbook](docs/06-runbook.md#8-service-level-slo) and the [Cost Report](docs/08-cost-report.md).
 
@@ -308,6 +308,7 @@ For every later release, use the workflow **Promote to PROD**. Start, stop, roll
 | [Operations Runbook](docs/06-runbook.md)                      | How do I run it, and what do I do for an alert?  |
 | [Recovery Plan and Test Report](docs/07-recovery.md)          | How is it restored, and what did the tests show? |
 | [Cost Report](docs/08-cost-report.md)                         | What does it cost?                               |
+| [Release Declaration](docs/09-release-declaration.md)         | What is in PROD, and what are the known issues?  |
 
 Work is tracked in Redmine. Every commit names its ticket, for example `refs #659236`.
 
