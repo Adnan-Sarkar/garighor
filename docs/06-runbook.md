@@ -1,14 +1,14 @@
 # Operations Runbook
 
-| Item    | Value                                                                                                                         |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Project | GariGhor                                                                                                                      |
-| Version | 1.2                                                                                                                           |
-| Date    | 23 December 2026                                                                                                              |
-| Author  | Adnan Sarkar (trainee-30243)                                                                                                  |
-| Redmine | #659231, #659235, #659236                                                                                                     |
-| Changes | **1.0:** Daily report steps<br>**1.1:** Platform operations and alerts added<br>**1.2:** Data check added to the PROD rebuild |
-| Status  | For client review                                                                                                             |
+| Item    | Value                                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor                                                                                                                                                                        |
+| Version | 1.3                                                                                                                                                                             |
+| Date    | 24 December 2026                                                                                                                                                                |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                                    |
+| Redmine | #659231, #659235, #659236, #659243                                                                                                                                              |
+| Changes | **1.0:** Daily report steps<br>**1.1:** Platform operations and alerts added<br>**1.2:** Data check added to the PROD rebuild<br>**1.3:** Steps for a new AWS account completed |
+| Status  | For client review                                                                                                                                                               |
 
 This document explains how to operate GariGhor. All times are Dhaka time.
 
@@ -523,13 +523,69 @@ Result: the CI run is green and the DEV site opens.
 
 ### 5.3 Build everything in a new AWS account
 
-1. Replace the AWS account ID `072262450408` in `.github/workflows`, `scripts` and `infra/helm/garighor`.
-2. Run `terraform apply` in `infra/terraform/bootstrap`, then in `storage`, then in `platform`.
-3. Save a Databricks token ([11.6](#116-renew-the-databricks-token)).
-4. Run CI on `main` to build the images.
-5. Run Promote to PROD ([3.2](#32-deploy-to-prod-promote)).
+Use this only to move the project to another AWS account. These steps were not tested from start to end. The rebuild tests covered the `platform` part.
 
-This was not tested from start to end. The rebuild tests covered the `platform` part.
+Prepare the AWS account:
+
+1. In IAM, create the GitHub identity provider `token.actions.githubusercontent.com` with the audience `sts.amazonaws.com`. Terraform expects it to exist.
+2. Create the permissions boundary policy `BJIT-ACADEMY-YSD6-DEVOPS-CLOUD-TRAINEES-BOUNDARY`. All IAM roles of the project use it. In a BJIT training account it already exists.
+3. Create an access key for your user and save it on the laptop as the profile `garighor`.
+
+Change the code in one pull request:
+
+1. Replace the AWS account ID `072262450408` in `.github/workflows`, `scripts` and `infra/helm/garighor`.
+2. S3 bucket names are unique in all of AWS. If the old buckets still exist, choose another project name. Then replace `trainee-30243-garighor` and `/trainee-30243/garighor` in the same folders and in the `backend.tf` file of each Terraform folder. Also change `project` in each `variables.tf`.
+3. If the GitHub repository is new, change `ci_subject` in `infra/terraform/storage/iam-ci.tf`. Otherwise GitHub cannot sign in to AWS.
+4. If the Databricks workspace is new, change `host` under `databricks` in `infra/helm/garighor/values.yaml`.
+
+Build the platform:
+
+1. Create the bucket for the Terraform state. The first run works without the `backend.tf` file, because the bucket does not exist yet:
+
+   ```bash
+   export AWS_PROFILE=garighor
+   cd ~/projects/garighor/infra/terraform/bootstrap
+   mv backend.tf ~/garighor-bootstrap-backend.tf
+   terraform init
+   terraform apply
+   ```
+
+2. Put the file back and move the state into the bucket. Type `yes` when Terraform asks to copy the state:
+
+   ```bash
+   mv ~/garighor-bootstrap-backend.tf backend.tf
+   terraform init -migrate-state
+   ```
+
+3. Create the storage:
+
+   ```bash
+   cd ~/projects/garighor/infra/terraform/storage
+   terraform init
+   terraform apply
+   ```
+
+4. Copy the alert settings, enter your email address in `terraform.tfvars` and save the file:
+
+   ```bash
+   cd ~/projects/garighor/infra/terraform/platform
+   cp terraform.tfvars.example terraform.tfvars
+   code terraform.tfvars
+   ```
+
+5. Create the server:
+
+   ```bash
+   terraform init
+   terraform apply
+   ```
+
+6. Open the email "AWS Notification - Subscription Confirmation" and click the confirm link.
+7. Save a Databricks token ([11.6](#116-renew-the-databricks-token)).
+8. Build the DEV VM and its runner ([5.2](#52-rebuild-dev)). Its last step runs CI on `main`, which builds the images.
+9. Run Promote to PROD ([3.2](#32-deploy-to-prod-promote)).
+
+Result: the site opens with an empty database.
 
 ## 6 Monitoring
 

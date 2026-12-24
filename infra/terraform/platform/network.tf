@@ -1,5 +1,5 @@
-# No VPC Flow Logs: one server with only 80 and 443 open; web traffic is already
-# logged by Traefik to CloudWatch (spec 10). Avoids an extra delivery role and log cost.
+# No VPC Flow Logs: one server with only 80 and 443 open, and the application logs
+# go to CloudWatch (ADR 0006). Avoids an extra delivery role and log cost.
 #trivy:ignore:AWS-0178
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr

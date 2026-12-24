@@ -1,14 +1,14 @@
 # Recovery Plan and Test Report
 
-| Item    | Value                                                                                                                                                                                                                                                                              |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project | GariGhor                                                                                                                                                                                                                                                                           |
-| Version | 1.3                                                                                                                                                                                                                                                                                |
-| Date    | 23 December 2026                                                                                                                                                                                                                                                                   |
-| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                                                                                                                                       |
-| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919, #659235, #659236                                                                                                                                                                                                    |
-| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018)<br>**1.2:** Alert email confirmation and daily report tests added<br>**1.3:** Rebuild of 23 December added |
-| Status  | For client review                                                                                                                                                                                                                                                                  |
+| Item    | Value                                                                                                                                                                                                                                                                                                                                          |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project | GariGhor                                                                                                                                                                                                                                                                                                                                       |
+| Version | 1.4                                                                                                                                                                                                                                                                                                                                            |
+| Date    | 24 December 2026                                                                                                                                                                                                                                                                                                                               |
+| Author  | Adnan Sarkar (trainee-30243)                                                                                                                                                                                                                                                                                                                   |
+| Redmine | #662419, #659226, #664291, #664293, #663921, #659227, #663919, #659235, #659236, #659243                                                                                                                                                                                                                                                       |
+| Changes | **1.0:** first version; recovery procedure and drill history moved here from section 11 of the technical specification<br>**1.1:** the site check uses HTTPS (ADR 0018)<br>**1.2:** Alert email confirmation and daily report tests added<br>**1.3:** Rebuild of 23 December added<br>**1.4:** Limits updated after the rebuild of 23 December |
+| Status  | For client review                                                                                                                                                                                                                                                                                                                              |
 
 ## Contents
 
@@ -174,7 +174,7 @@ Then open the email "AWS Notification - Subscription Confirmation" and confirm i
 - Redis starts empty after a rebuild, so a receipt email that was still waiting at the moment of failure may not be sent. The visit and invoice are kept.
 - Old Mailpit messages are not restored.
 - Each database is restored in one transaction, but the four databases are restored one after another.
-- The Systems Manager registration failure of 14 December was not explained; it did not happen in the 21 and 22 December rebuilds.
+- The Systems Manager registration failure of 14 December was not explained; it did not happen in the rebuilds of 21, 22 and 23 December.
 
 ## 8. Daily report tests on 22 December 2026
 
