@@ -15,7 +15,7 @@ export default function Layout({ pages, page, onNavigate, user, onLogout, childr
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-mark">G</span>
-          <span>GariGhor</span>
+          <span>GariGhorr</span>
         </div>
         <nav aria-label="Main">
           {pages.map((p) => (
